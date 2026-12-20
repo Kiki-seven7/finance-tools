@@ -619,6 +619,36 @@
 (function(){
   const state = { skills: [], activeId: null, result: null, activeOutput: 0, activeSheet: 0, selectedOutputs: new Set([0]), busy: false };
 
+  /* ---------------- 后端地址与令牌 ----------------
+     同源部署（自托管容器 / 本机 127.0.0.1:8765）：API_BASE 为空，走相对路径 + Cookie。
+     GitHub Pages 等静态前端连自托管后端：用 ?api=https://tools.example.com 首次配置
+     （写入 localStorage.kiki_api_base），登录后令牌存 kiki_token，以 Authorization: Bearer 调用。 */
+  const API_BASE = (function(){
+    try{
+      const q = new URLSearchParams(location.search).get('api');
+      if (q) localStorage.setItem('kiki_api_base', q.replace(/\/+$/, ''));
+    }catch(e){}
+    try{ return (localStorage.getItem('kiki_api_base') || '').replace(/\/+$/, ''); }catch(e){ return ''; }
+  })();
+  function apiToken(){ try{ return localStorage.getItem('kiki_token') || ''; }catch(e){ return ''; } }
+  function apiFetch(path, opts){
+    opts = Object.assign({}, opts || {});
+    const h = Object.assign({}, opts.headers || {});
+    const tk = apiToken();
+    if (tk) h['Authorization'] = 'Bearer ' + tk;
+    opts.headers = h;
+    return fetch(API_BASE + path, opts);
+  }
+  function assetUrl(u){ return (u && API_BASE && u.startsWith('/')) ? API_BASE + u : u; }
+  // 远程模式：HTML 里写死的 /assets/... 占位资源（favicon、登录头像等）也改指向后端
+  if (API_BASE){
+    document.querySelectorAll('img[src^="/"], link[rel="icon"][href^="/"]').forEach(el => {
+      const attr = el.tagName === 'LINK' ? 'href' : 'src';
+      const v = el.getAttribute(attr);
+      if (v && v.startsWith('/')) el.setAttribute(attr, API_BASE + v);
+    });
+  }
+
   const $ = (s, el) => (el || document).querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // 指标数值千位分隔：纯数字（可带负号/小数）按 3 位加逗号，其余原样（如“平衡”“2,097,581.23”）
@@ -650,7 +680,7 @@
   /* ---------------- 技能清单 ---------------- */
   async function loadSkills(){
     try{
-      const r = await fetch('/api/skills');
+      const r = await apiFetch('/api/skills');
       const m = await r.json();
       if (r.status === 401 || m.auth_required){ onAuthLost(m.error || '登录已失效，请重新登录'); return; }
       state.skills = m.skills || [];
@@ -959,7 +989,7 @@
     $('#result').classList.remove('show');
     try{
       const b64 = await fileToB64(file);
-      const resp = await fetch('/api/run', {
+      const resp = await apiFetch('/api/run', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({skill_id: skillId, filename: file.name, content_b64: b64})
       });
@@ -1038,7 +1068,7 @@
           $('#runningSub').textContent = rootName + ' · 已读取 ' + (i + 1) + ' / ' + pdfs.length + ' 个 PDF（' + mb + ' MB）· 正在运算…';
         }
       }
-      const resp = await fetch('/api/run', {
+      const resp = await apiFetch('/api/run', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({skill_id: skillId, dir_name: rootName, files})
       });
@@ -1229,7 +1259,7 @@
     const label = btn ? btn.textContent : '';
     if (btn){ btn.disabled = true; btn.textContent = '加载中…'; }
     try{
-      const resp = await fetch('/api/run-detail?run=' + encodeURIComponent(runId));
+      const resp = await apiFetch('/api/run-detail?run=' + encodeURIComponent(runId));
       const data = await resp.json();
       if (resp.status === 401 || data.auth_required){ onAuthLost(data.error || '登录已失效，请重新登录'); return; }
       if (resp.status !== 200){
@@ -1255,7 +1285,7 @@
   }
   async function refreshRuns(){
     try{
-      const r = await fetch('/api/skills'); const m = await r.json();
+      const r = await apiFetch('/api/skills'); const m = await r.json();
       renderRuns(m.runs || []);
     }catch(e){}
   }
@@ -1321,7 +1351,7 @@
     dl.setAttribute('download', ((s ? s.skill : skillId)) + '.zip');
     modal.hidden = false;
     try{
-      const r = await fetch('/api/skill-files?skill_id=' + encodeURIComponent(skillId));
+      const r = await apiFetch('/api/skill-files?skill_id=' + encodeURIComponent(skillId));
       const d = await r.json();
       if (r.status === 401 || d.auth_required){ closePkg(); onAuthLost(d.error || '登录已失效，请重新登录'); return; }
       if (!d.ok){ throw new Error(d.error || '读取技能包失败'); }
@@ -1390,6 +1420,7 @@
 
   /* ---------------- 头像更换 ---------------- */
   function setAvatar(url){
+    url = assetUrl(url);
     const img = $('#avatarImg');
     if (img) img.src = url;
     const loginImg = $('#loginAvatar');
@@ -1402,7 +1433,7 @@
     if (file.size > 5 * 1024 * 1024){ toast('头像过大', '请选择 5MB 以内的图片。', 'warn'); return; }
     try{
       const b64 = await fileToB64(file);
-      const resp = await fetch('/api/avatar', {
+      const resp = await apiFetch('/api/avatar', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({filename: file.name, content_b64: b64})
       });
@@ -1493,6 +1524,7 @@
     const name = $('#accountName'); if (name) name.textContent = username || '';
   }
   function onAuthLost(msg){
+    try{ localStorage.removeItem('kiki_token'); }catch(e){}
     applyAccount('');
     const r = $('#result'); if (r){ r.classList.remove('show'); r.innerHTML = ''; }
     showLogin(msg || '登录已失效，请重新登录');
@@ -1514,7 +1546,7 @@
     const label = reg ? '注 册' : '登 录';
     btn.disabled = true; btn.textContent = reg ? '注册中…' : '登录中…'; err.textContent = '';
     try{
-      const r = await fetch(reg ? '/api/auth/register' : '/api/auth/login', {method:'POST', headers:{'Content-Type':'application/json'},
+      const r = await apiFetch(reg ? '/api/auth/register' : '/api/auth/login', {method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({username, password})});
       const d = await r.json().catch(() => ({}));
       btn.disabled = false; btn.textContent = label;
@@ -1524,7 +1556,7 @@
         if (target) target.select();
         return;
       }
-      try{ localStorage.setItem('kiki_user', d.username); }catch(e2){}
+      try{ localStorage.setItem('kiki_user', d.username); if (d.token) localStorage.setItem('kiki_token', d.token); }catch(e2){}
       if (location.hash === '#register'){ try{ history.replaceState(null, '', location.pathname + location.search); }catch(e3){} }
       hideLogin();
       applyAccount(d.username);
@@ -1536,7 +1568,8 @@
     }
   }
   async function doLogout(){
-    try{ await fetch('/api/auth/logout', {method:'POST'}); }catch(e){}
+    try{ await apiFetch('/api/auth/logout', {method:'POST'}); }catch(e){}
+    try{ localStorage.removeItem('kiki_token'); }catch(e){}
     applyAccount('');
     const r = $('#result'); if (r){ r.classList.remove('show'); r.innerHTML = ''; }
     const user = $('#loginUser'); if (user) user.value = '';
@@ -1564,14 +1597,14 @@
     err.textContent = '';
     const btn = $('#acctSave'); btn.disabled = true;
     try{
-      const r = await fetch('/api/auth/change', {method:'POST', headers:{'Content-Type':'application/json'},
+      const r = await apiFetch('/api/auth/change', {method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({current_password: cur, new_username: nu, new_password: np})});
       const d = await r.json().catch(() => ({}));
       btn.disabled = false;
       if (r.status === 401 || d.auth_required){ closeAcctModal(); onAuthLost(d.error || '登录已失效，请重新登录'); return; }
       if (!d.ok){ err.textContent = d.error || '修改失败'; return; }
       applyAccount(d.username);
-      try{ localStorage.setItem('kiki_user', d.username); }catch(e2){}
+      try{ localStorage.setItem('kiki_user', d.username); if (d.token) localStorage.setItem('kiki_token', d.token); }catch(e2){}
       closeAcctModal();
       toast('账号已更新', '当前登录用户名：' + d.username + '；下次登录用新设置。', 'ok');
     }catch(ex){
@@ -1581,7 +1614,7 @@
   }
   async function boot(){
     try{
-      const r = await fetch('/api/auth/status');
+      const r = await apiFetch('/api/auth/status');
       const d = await r.json();
       if (d.avatar_url) setAvatar(d.avatar_url);
       if (d.authed){
@@ -1593,7 +1626,7 @@
         if (location.hash === '#register') setLoginMode('register');
       }
     }catch(e){
-      showLogin('无法连接本机工作台服务：' + String(e));
+      showLogin((API_BASE ? '无法连接后端 ' + API_BASE + '：' : '无法连接工作台服务（请确认后端已启动）：') + String(e));
     }
   }
 
@@ -1647,6 +1680,26 @@
     };
     input.onchange = () => { if (input.files[0]) changeAvatar(input.files[0]); };
   })();
+
+  // 远程模式导出：<a href> 无法携带 Bearer 令牌，改为 fetch blob 下载
+  document.addEventListener('click', async e => {
+    const a = e.target && e.target.closest ? e.target.closest('#exportBtn') : null;
+    if (!a || !API_BASE) return;
+    e.preventDefault();
+    try{
+      const r = await apiFetch(a.getAttribute('href'));
+      if (!r.ok){ toast('导出失败', '服务返回 HTTP ' + r.status, 'warn'); return; }
+      const blob = await r.blob();
+      const cd = r.headers.get('Content-Disposition') || '';
+      let name = '导出文件';
+      const m = /filename\*=UTF-8''([^;]+)/i.exec(cd) || /filename="?([^";]+)"?/i.exec(cd);
+      if (m){ try{ name = decodeURIComponent(m[1].trim()); }catch(_){ name = m[1].trim(); } }
+      const u = URL.createObjectURL(blob);
+      const tmp = document.createElement('a');
+      tmp.href = u; tmp.download = name; document.body.appendChild(tmp); tmp.click(); tmp.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 5000);
+    }catch(err){ toast('导出失败', String(err), 'warn'); }
+  });
 
   initCalendar();
   boot();

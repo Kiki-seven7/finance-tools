@@ -1,0 +1,16 @@
+# Kiki 的工具箱 · Caddy 反向代理示例（自动申请 / 续期 HTTPS 证书）
+# 用法：把 tools.example.com 换成你的域名（需已解析到本机公网 IP 且开放 80/443），
+#   sudo cp deploy/Caddyfile.example /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# 后端保持 KIKI_HOST=127.0.0.1（docker compose 端口改为 "127.0.0.1:8765:8765"）。
+
+tools.example.com {
+    reverse_proxy 127.0.0.1:8765 {
+        transport http {
+            read_timeout 900s
+            write_timeout 900s
+        }
+    }
+    request_body {
+        max_size 420MB
+    }
+}

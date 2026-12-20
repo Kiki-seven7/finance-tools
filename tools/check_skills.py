@@ -22,8 +22,19 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
-SKILLS_DIR = Path.home() / ".workbuddy" / "skills"
-MANIFEST = ROOT / "workbench" / "skill_manifest.json"
+# 技能目录优先级：KIKI_SKILLS_DIR > 仓库内置 workbench/vendor/skills > 本机 ~/.workbuddy/skills
+_VENDOR_SKILLS = ROOT / "workbench" / "vendor" / "skills"
+_ENV_SKILLS = (os.environ.get("KIKI_SKILLS_DIR") or "").strip()
+if _ENV_SKILLS:
+    SKILLS_DIR = Path(_ENV_SKILLS).expanduser().resolve()
+elif _VENDOR_SKILLS.is_dir():
+    SKILLS_DIR = _VENDOR_SKILLS
+else:
+    SKILLS_DIR = Path.home() / ".workbuddy" / "skills"
+# 运行数据目录（与 server.py / auth.py 一致）：默认 workbench/；容器设置 KIKI_HOME=/data
+_HOME_ENV = (os.environ.get("KIKI_HOME") or "").strip()
+_DATA_DIR = Path(_HOME_ENV).expanduser().resolve() if _HOME_ENV else (ROOT / "workbench")
+MANIFEST = _DATA_DIR / "skill_manifest.json"
 
 REGISTRY = [
     {
@@ -81,6 +92,25 @@ def check_deps():
         return True, openpyxl.__version__
     except Exception as exc:  # pragma: no cover
         return False, str(exc)
+
+
+def check_pymupdf():
+    """返回 (是否可用, 版本)。PyMuPDF 是 Linux/容器里 PDF 文本提取 + OCR 渲染的后端。"""
+    try:
+        import pymupdf  # type: ignore
+        return True, getattr(pymupdf, "VersionBind", "ok")
+    except Exception:
+        try:
+            import fitz  # type: ignore
+            return True, getattr(fitz, "VersionBind", "ok")
+        except Exception as exc:  # pragma: no cover
+            return False, str(exc)
+
+
+def check_tesseract():
+    """返回 tesseract 可执行文件路径或空串（扫描件 OCR 可选依赖）。"""
+    exe = os.environ.get("KIKI_TESSERACT") or shutil.which("tesseract")
+    return exe or ""
 
 
 def find_node():
@@ -147,6 +177,9 @@ def check():
     deps_ok, deps_ver = check_deps()
     node_path = find_node()
     pdf_engine = find_pdf_engine()
+    pymupdf_ok, pymupdf_ver = check_pymupdf()
+    tesseract = check_tesseract()
+    sdk_ok, sdk_msg = check_editor_sdk()
     items = []
     for r in REGISTRY:
         d = SKILLS_DIR / r["skill"]
@@ -163,16 +196,26 @@ def check():
             errs.append(f"openpyxl 不可用: {deps_ver}")
         if r.get("needs_node") and not node_path:
             errs.append("未找到 Node.js（hk-dealings / vn-invoice-extract 需要 node 运行 spec/build 脚本）")
+        xlsx_builder = ""
         if r.get("needs_editor_sdk"):
-            ok_sdk, msg_sdk = check_editor_sdk()
-            if not ok_sdk:
-                errs.append(msg_sdk)
+            # 优先桌面端 editor_sdk；没有时必须有便携构建器（openpyxl）才能出 xlsx
+            portable = (d / "scripts" / "build_xlsx.py").is_file() and (d / "scripts" / "xlsx_build.py").is_file()
+            if sdk_ok:
+                xlsx_builder = "editor_sdk"
+            elif portable:
+                xlsx_builder = "openpyxl"
+            else:
+                errs.append(sdk_msg + "；且技能内没有便携构建器 build_xlsx.py")
         if r.get("needs_pdf_engine") and not pdf_engine:
-            errs.append("未找到 workbuddy-pdf 引擎（run.sh），PDF 文本提取需要它")
+            # 便携提取链：PyMuPDF（文本 + OCR 渲染）；macOS 还可用原生 PDFKit/Vision
+            if not (pymupdf_ok or sys.platform == "darwin"):
+                errs.append("未找到 PDF 提取后端：请安装 PyMuPDF（pip install pymupdf），"
+                            "或设置 WORKBUDDY_PDF_RUN 指向 workbuddy-pdf 引擎")
         items.append({
             **r,
             "dir": str(d),
             "script_path": str(sc),
+            "xlsx_builder": xlsx_builder,
             "available": not errs,
             "errors": errs,
         })
@@ -181,8 +224,10 @@ def check():
         "python": sys.executable,
         "python_version": sys.version.split()[0],
         "openpyxl": deps_ver,
+        "pymupdf": pymupdf_ver if pymupdf_ok else "",
+        "tesseract": tesseract,
         "node_path": node_path,
-        "editor_sdk": editor_sdk_url(),
+        "editor_sdk": editor_sdk_url() if sdk_ok else "",
         "pdf_engine": pdf_engine,
         "skills_dir": str(SKILLS_DIR),
         "all_available": all(i["available"] for i in items),

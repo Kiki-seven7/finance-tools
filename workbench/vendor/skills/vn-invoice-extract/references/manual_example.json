@@ -1,0 +1,38 @@
+{
+  "20261123支付VND6699586-FKBPIVN26110077/C26TMH-00173023-TZW8CMYJ3F6-DPH.pdf": {
+    "serialRaw": "1C26TMH",
+    "invoiceNo": "00173023",
+    "date": "2026-11-23",
+    "seller": "CÔNG TY TNHH YANG MING SHIPPING (VIỆT NAM) - CHI NHÁNH TẠI THÀNH PHỐ HỒ CHÍ MINH",
+    "sellerTax": "0313316562",
+    "buyer": "CÔNG TY TNHH BEST PARTNER INTERNATIONAL FREIGHT FORWARDERS VIỆT NAM",
+    "buyerTax": "0317915454",
+    "net": 6364607,
+    "vat": 334979,
+    "gross": 6699586
+  },
+  "20261123支付VND6699586-FKBPIVN26110079/C26TMH-00173012-VZW85GM71L4-DPH.pdf": {
+    "serialRaw": "1C26TMH",
+    "invoiceNo": "00173012",
+    "date": "2026-11-23",
+    "seller": "CÔNG TY TNHH YANG MING SHIPPING (VIỆT NAM) - CHI NHÁNH TẠI THÀNH PHỐ HỒ CHÍ MINH",
+    "sellerTax": "0313316562",
+    "buyer": "CÔNG TY TNHH BEST PARTNER INTERNATIONAL FREIGHT FORWARDERS VIỆT NAM",
+    "buyerTax": "0317915454",
+    "net": 6364607,
+    "vat": 334979,
+    "gross": 6699586
+  },
+  "20261127支付VND6699586-FKBPIVN26110135/C26TMH-00176119-O101WBIW1PMB-DPH.pdf": {
+    "serialRaw": "1C26TMH",
+    "invoiceNo": "00176119",
+    "date": "2026-11-27",
+    "seller": "CÔNG TY TNHH YANG MING SHIPPING (VIỆT NAM) - CHI NHÁNH TẠI THÀNH PHỐ HỒ CHÍ MINH",
+    "sellerTax": "0313316562",
+    "buyer": "CÔNG TY TNHH BEST PARTNER INTERNATIONAL FREIGHT FORWARDERS VIỆT NAM",
+    "buyerTax": "0317915454",
+    "net": 6364607,
+    "vat": 334979,
+    "gross": 6699586
+  }
+}

@@ -1,0 +1,32 @@
+# Kiki 的工具箱 · systemd 服务示例（不用 Docker 的裸机 Linux 部署）
+# 安装（按实际路径修改 WorkingDirectory / User / ExecStart）：
+#   sudo useradd --system --home /var/lib/kiki-workbench --shell /usr/sbin/nologin kiki
+#   sudo mkdir -p /opt/finance-tools && sudo chown -R kiki: /opt/finance-tools
+#   # 把仓库放到 /opt/finance-tools，并 pip install -r requirements.txt、安装 nodejs 与 tesseract-ocr(-vie)
+#   sudo cp deploy/kiki-workbench.service.example /etc/systemd/system/kiki-workbench.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now kiki-workbench
+#   sudo systemctl status kiki-workbench --no-pager
+
+[Unit]
+Description=Kiki 的工具箱 · finance-tools workbench
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kiki
+Group=kiki
+WorkingDirectory=/opt/finance-tools
+Environment=KIKI_HOME=/var/lib/kiki-workbench
+Environment=KIKI_HOST=127.0.0.1
+Environment=KIKI_PORT=8765
+# 仅当需要用 GitHub Pages 等跨源前端连接时打开（逗号分隔多个来源）：
+# Environment=KIKI_ALLOW_ORIGINS=https://kiki-seven7.github.io
+ExecStart=/usr/bin/python3 /opt/finance-tools/workbench/server.py
+Restart=on-failure
+RestartSec=3
+StateDirectory=kiki-workbench
+StateDirectoryMode=0750
+
+[Install]
+WantedBy=multi-user.target

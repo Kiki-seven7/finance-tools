@@ -1,0 +1,22 @@
+.git
+.gitignore
+.github
+.idea
+.vscode
+.workbuddy
+.DS_Store
+__pycache__
+*.pyc
+工作台档案.md
+工作台原始数据自动导入运算.miora
+
+# 真实业务数据与登录态
+workbench/runs
+workbench/auth.json
+workbench/sessions.json
+workbench/skill_manifest.json
+workbench/assets/avatar.*
+kiki-data
+data
+docs
+*.md.bak

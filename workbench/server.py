@@ -43,13 +43,21 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT / "workbench" / "web"
-RUNS_DIR = ROOT / "workbench" / "runs"
 TOOLS_DIR = ROOT / "tools"
+# 运行数据目录（可写）：默认 workbench/；自托管/容器可用 KIKI_HOME=/data 指到持久化卷
+_HOME_ENV = (os.environ.get("KIKI_HOME") or "").strip()
+DATA_DIR = Path(_HOME_ENV).expanduser().resolve() if _HOME_ENV else (ROOT / "workbench")
+RUNS_DIR = DATA_DIR / "runs"
+# 跨源访问（如 GitHub Pages 前端连自托管后端）：KIKI_ALLOW_ORIGINS 逗号分隔，或 * 允许任意来源
+ALLOW_ORIGINS = [o.strip().rstrip("/") for o in (os.environ.get("KIKI_ALLOW_ORIGINS") or "").split(",") if o.strip()]
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS_DIR))
 sys.path.insert(0, str(HERE))
 import check_skills  # noqa: E402
 import auth as auth_mod  # noqa: E402
+
+# 头像目录：本地默认仍写 workbench/web/assets；KIKI_HOME 自托管时写 <DATA_DIR>/assets 便于持久化
+AVATAR_DIR = (DATA_DIR / "assets") if _HOME_ENV else (WEB_DIR / "assets")
 
 LOGIN_FAILS = {}          # {ip: [失败时间戳...]} 登录限流（5 分钟内最多 6 次失败）
 LOGIN_WINDOW = 300
@@ -80,11 +88,11 @@ def sniff_image_ext(raw: bytes):
 
 
 def find_avatar():
-    assets = WEB_DIR / "assets"
-    for ext in AVATAR_EXTS:
-        f = assets / f"avatar{ext}"
-        if f.is_file():
-            return f
+    for assets in (AVATAR_DIR, WEB_DIR / "assets"):
+        for ext in AVATAR_EXTS:
+            f = assets / f"avatar{ext}"
+            if f.is_file():
+                return f
     return None
 
 
@@ -813,11 +821,47 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("[%s] %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
 
+    def _cors_origin(self):
+        """返回允许跨源访问时回显的 Origin（未配置 KIKI_ALLOW_ORIGINS 则返回 None）。"""
+        origin = (self.headers.get("Origin") or "").strip().rstrip("/")
+        if not origin or not ALLOW_ORIGINS:
+            return None
+        if "*" in ALLOW_ORIGINS:
+            return origin  # 回显具体 Origin，便于浏览器接受 credentials
+        return origin if origin in ALLOW_ORIGINS else None
+
+    def _cors_headers(self):
+        origin = self._cors_origin()
+        if not origin:
+            return {}
+        return {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+            "Access-Control-Expose-Headers": "Content-Disposition",  # 跨源导出时前端读取真实文件名
+            "Vary": "Origin",
+        }
+
+    def do_OPTIONS(self):
+        """CORS 预检（含 Chrome Private Network Access 预检）。"""
+        origin = self._cors_origin()
+        if not origin:
+            return self._send(204, b"", "text/plain; charset=utf-8")
+        extra = {
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization",
+            "Access-Control-Max-Age": "600",
+        }
+        if (self.headers.get("Access-Control-Request-Private-Network") or "").lower() == "true":
+            extra["Access-Control-Allow-Private-Network"] = "true"
+        return self._send(204, b"", "text/plain; charset=utf-8", extra)
+
     def _send(self, code, body: bytes, ctype="application/json; charset=utf-8", extra=None):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        for k, v in self._cors_headers().items():
+            self.send_header(k, v)
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -828,6 +872,9 @@ class Handler(BaseHTTPRequestHandler):
         extra.setdefault("Content-Type", "application/json; charset=utf-8")
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
+        for k, v in self._cors_headers().items():
+            if k.lower() not in {kk.lower() for kk in extra}:
+                self.send_header(k, v)
         for k, v in extra.items():
             if k.lower() == "content-length":
                 continue
@@ -848,6 +895,9 @@ class Handler(BaseHTTPRequestHandler):
         return out
 
     def _session_token(self):
+        auth = (self.headers.get("Authorization") or "").strip()
+        if auth.lower().startswith("bearer "):
+            return auth[7:].strip()
         return self._cookies().get(auth_mod.COOKIE_NAME) or ""
 
     def _current_user(self):
@@ -894,7 +944,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": "用户名或密码不正确"}, 401)
         LOGIN_FAILS.pop(ip, None)
         token = auth_mod.create_session(username)
-        return self._json({"ok": True, "username": username},
+        # token 同时放进响应体，供跨源前端（GitHub Pages 等）用 Authorization: Bearer 调用
+        return self._json({"ok": True, "username": username, "token": token,
+                           "remember_hours": auth_mod.SESSION_TTL // 3600},
                           headers={"Set-Cookie": self._cookie_header(token, auth_mod.SESSION_TTL)})
 
     def _handle_register(self):
@@ -914,7 +966,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": err or "注册失败"}, status)
         recent.append(now); REGISTER_TIMES[ip] = recent
         token = auth_mod.create_session(username)
-        return self._json({"ok": True, "username": username},
+        return self._json({"ok": True, "username": username, "token": token,
+                           "remember_hours": auth_mod.SESSION_TTL // 3600},
                           headers={"Set-Cookie": self._cookie_header(token, auth_mod.SESSION_TTL)})
 
     def _handle_logout(self):
@@ -958,10 +1011,15 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/favicon.ico":
             return self._send(204, b"", "image/x-icon")
         if p.startswith("/assets/"):
-            assets_dir = (WEB_DIR / "assets").resolve()
             name = os.path.basename(unquote(p))
-            f = (assets_dir / name).resolve()
-            if not name or not str(f).startswith(str(assets_dir) + os.sep) or not f.is_file():
+            f = None
+            for assets_dir in (AVATAR_DIR, WEB_DIR / "assets"):
+                assets_root = assets_dir.resolve()
+                cand = (assets_root / name).resolve()
+                if name and str(cand).startswith(str(assets_root) + os.sep) and cand.is_file():
+                    f = cand
+                    break
+            if f is None:
                 return self._json({"ok": False, "error": "资源不存在"}, 404)
             ctype = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
             return self._send(200, f.read_bytes(), ctype)
@@ -1105,7 +1163,7 @@ class Handler(BaseHTTPRequestHandler):
             ext = sniff_image_ext(raw)
             if not ext:
                 return self._json({"ok": False, "error": "仅支持 JPG / PNG / GIF / WebP 图片"}, 400)
-            assets = WEB_DIR / "assets"
+            assets = AVATAR_DIR
             assets.mkdir(parents=True, exist_ok=True)
             old = find_avatar()
             tmp = assets / f".avatar_tmp{ext}"
@@ -1165,8 +1223,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    port = int(os.environ.get("WORKBENCH_PORT") or 8765)
-    host = "127.0.0.1"
+    port = int(os.environ.get("KIKI_PORT") or os.environ.get("WORKBENCH_PORT") or 8765)
+    host = (os.environ.get("KIKI_HOST") or "127.0.0.1").strip() or "127.0.0.1"
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     auth_mod.ensure_ready()
     names = auth_mod.account_names()
@@ -1177,6 +1236,9 @@ def main():
     srv = ThreadingHTTPServer((host, port), Handler)
     print(f"登录保护: 已启用（已注册账号 {len(names)} 个：{', '.join(names) or '—'}；"
           f"新账号可在登录页「注册新账号」自助创建，或用 tools/set_login.py 管理）")
+    print(f"数据目录: {DATA_DIR}（runs / auth.json / sessions.json）")
+    if ALLOW_ORIGINS:
+        print(f"跨源白名单: {', '.join(ALLOW_ORIGINS)}")
     print(f"工作台已启动: http://{host}:{port}")
     try:
         srv.serve_forever()

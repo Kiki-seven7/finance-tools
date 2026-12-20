@@ -20,8 +20,11 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-AUTH_FILE = ROOT / "workbench" / "auth.json"
-SESSIONS_FILE = ROOT / "workbench" / "sessions.json"
+# 运行数据目录：默认 workbench/；自托管/容器设置 KIKI_HOME=/data 时改用持久化目录
+_HOME_ENV = (os.environ.get("KIKI_HOME") or "").strip()
+_DATA_DIR = Path(_HOME_ENV).expanduser().resolve() if _HOME_ENV else (ROOT / "workbench")
+AUTH_FILE = _DATA_DIR / "auth.json"
+SESSIONS_FILE = _DATA_DIR / "sessions.json"
 
 COOKIE_NAME = "kiki_session"
 SESSION_TTL = 12 * 3600          # 会话有效期：12 小时

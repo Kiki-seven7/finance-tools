@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kiki 的工具箱 · finance-tools</title>
-<meta name="description" content="Kiki 的工具箱：把 5 个财务 Skill 收进一个纯本机运行的网页工作台——上传原始文件，一键运算、预览、导出并随时回看历史结果。">
+<meta name="description" content="Kiki 的工具箱：把 5 个财务 Skill 收进一个可自托管的网页工作台——Docker 一条命令跑在自己的服务器 / NAS 上，上传原始文件，一键运算、预览、导出并随时回看历史结果。">
 <meta property="og:title" content="Kiki 的工具箱 · finance-tools">
-<meta property="og:description" content="5 个财务 Skill，一个本机工作台。上传原始文件，一键运算、预览、导出、回看。">
+<meta property="og:description" content="5 个财务 Skill，一个自托管工作台。Docker 一键部署，上传原始文件，一键运算、预览、导出、回看。">
 <link rel="icon" href="assets/logo.jpg">
 <style>
   :root{
@@ -217,7 +217,7 @@
     <nav class="links">
       <a href="#features">功能入口</a>
       <a href="#preview">界面预览</a>
-      <a href="#run">本地运行</a>
+      <a href="#run">部署运行</a>
       <a class="gh" href="https://github.com/Kiki-seven7/finance-tools" target="_blank" rel="noopener">
         <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
         GitHub
@@ -233,15 +233,15 @@
     <section class="hero">
       <div class="hero-grid">
         <div>
-          <span class="eyebrow"><i></i>LOCAL FINANCE WORKBENCH · 5 SKILLS</span>
-          <h1>把 5 个财务 Skill<br>收进<span class="hl">一个本机工作台</span></h1>
-          <p class="lead">选入口 → 上传原始文件 → 自动调用对应 Skill → 看指标与明细预览 → 导出结果。<b>所有运算都在你自己的电脑上完成</b>，结果自动留痕，随时可以回看。</p>
+          <span class="eyebrow"><i></i>SELF-HOSTED FINANCE WORKBENCH · 5 SKILLS</span>
+          <h1>把 5 个财务 Skill<br>收进<span class="hl">自托管工作台</span></h1>
+          <p class="lead">选入口 → 上传原始文件 → 自动调用对应 Skill → 看指标与明细预览 → 导出结果。<b>所有运算都在你自己的电脑或服务器上完成</b>，结果自动留痕，随时可以回看。</p>
           <div class="cta">
             <a class="btn primary" href="https://github.com/Kiki-seven7/finance-tools" target="_blank" rel="noopener">查看源码 →</a>
-            <a class="btn" href="#run">本地运行指南 ↓</a>
+            <a class="btn" href="#run">部署运行指南 ↓</a>
           </div>
           <div class="meta">
-            <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2.5 8.5l3.5 3.5 7-8"/></svg>仅监听 127.0.0.1</span>
+            <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2.5 8.5l3.5 3.5 7-8"/></svg>Docker 一键自托管</span>
             <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2.5 8.5l3.5 3.5 7-8"/></svg>登录保护 · 多账号</span>
             <span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2.5 8.5l3.5 3.5 7-8"/></svg>历史结果回看</span>
           </div>
@@ -273,7 +273,7 @@
 
       <div class="stats">
         <div class="stat"><b>5</b><span>财务 Skill 入口</span></div>
-        <div class="stat"><b>100%</b><span>本机处理，不上传云端</span></div>
+        <div class="stat"><b>100%</b><span>数据只在你的服务器 / 电脑</span></div>
         <div class="stat"><b>2</b><span>视图：技能汇总 / 演算中心</span></div>
         <div class="stat"><b>∞</b><span>历史运行随时回看</span></div>
       </div>
@@ -284,7 +284,7 @@
       <div class="sec-head">
         <span class="no">01</span>
         <h2>五个功能入口，覆盖常见财务流水线</h2>
-        <p>每个入口绑定一个本机 Skill，规则与校验都在 Skill 内完成，工作台只负责调度与展示。</p>
+        <p>每个入口绑定一个内置 Skill（随仓库打包），规则与校验都在 Skill 内完成，工作台只负责调度与展示。</p>
       </div>
       <div class="cards">
         <div class="card">
@@ -324,7 +324,7 @@
             <span class="card-ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M7.5 10.5h5M7.5 13.5h3.5"/></svg></span>
             <div><h3>越南发票提取</h3><div class="skill">vn-invoice-extract · 文件夹 / zip</div></div>
           </div>
-          <p>批量识别越南发票 PDF：文本引擎提取，扫描件自动回退 PDFKit 渲染 + OCR；输出汇总与明细两张表，金额不一致、多张发票、无发票逐条标记。</p>
+          <p>批量识别越南发票 PDF：PyMuPDF 提取文本层，扫描件自动回退 Tesseract OCR（macOS 另支持 PDFKit / Vision）；输出汇总与明细两张表，金额不一致、多张发票、无发票逐条标记。</p>
           <div class="chips"><span class="chip">文件夹 / .zip</span><span class="chip">PDF 文本 + OCR 回退</span><span class="chip">全量校验</span></div>
         </div>
       </div>
@@ -340,7 +340,7 @@
       <div class="flow">
         <div class="step"><div class="n">STEP 01</div><h4>选功能入口</h4><p>五个入口卡片，或从「技能汇总」页直达；悬停查看说明与支持格式。</p></div>
         <div class="step"><div class="n">STEP 02</div><h4>上传原始文件</h4><p>单文件选择 / 拖拽；越南发票支持选择付款文件夹或 zip，上传前校验格式。</p></div>
-        <div class="step"><div class="n">STEP 03</div><h4>自动调用 Skill</h4><p>后端在本机执行 Skill 脚本，流式回传运行状态、耗时与输出摘要。</p></div>
+        <div class="step"><div class="n">STEP 03</div><h4>自动调用 Skill</h4><p>后端执行 Skill 脚本（5 个 Skill 已随镜像打包，无需 WorkBuddy 桌面端），回传耗时与输出摘要。</p></div>
         <div class="step"><div class="n">STEP 04</div><h4>预览 · 导出 · 回看</h4><p>指标卡 + 工作表预览，支持多工作簿切换 / 多选导出，任意历史运行随时回看。</p></div>
       </div>
     </section>
@@ -350,7 +350,7 @@
       <div class="sec-head">
         <span class="no">03</span>
         <h2>界面与体验细节</h2>
-        <p>下面为静态示例图（虚构演示数据），完整界面请在本机启动后体验。</p>
+        <p>下面为静态示例图（虚构演示数据），完整界面请在部署后的工作台里体验。</p>
       </div>
       <div class="preview">
         <div>
@@ -387,41 +387,37 @@
       </div>
     </section>
 
-    <!-- 本地运行 -->
+    <!-- 部署运行 -->
     <section class="block" id="run">
       <div class="sec-head">
         <span class="no">04</span>
-        <h2>在你自己的电脑上运行</h2>
-        <p>本页只是静态展示；工作台是纯本地服务，克隆仓库后在终端启动即可。</p>
+        <h2>在你自己电脑或服务器上运行</h2>
+        <p>本页只是静态展示；工作台是单个 Python 服务，克隆后 Docker 一条命令即可自托管，也可本机直接运行。</p>
       </div>
       <div class="run-grid">
         <div class="terminal" aria-label="终端启动示例">
           <div class="term-bar"><i></i><i></i><i></i><span>zsh — finance-tools</span></div>
-<pre><span class="c"># 1. 克隆仓库</span>
+<pre><span class="c"># 方式 A（推荐）：Docker 自托管 —— 服务器 / NAS / 任意装有 Docker 的机器</span>
 <span class="p">$</span> git clone https://github.com/Kiki-seven7/finance-tools.git
 <span class="p">$</span> cd finance-tools
+<span class="p">$</span> docker compose up -d --build
+<span class="s">工作台已启动: http://&lt;服务器IP&gt;:8765</span>
 
-<span class="c"># 2. 预检 5 个 Skill 与本机依赖</span>
+<span class="c"># 方式 B：本机直接运行（macOS + WorkBuddy 桌面端，可选）</span>
 <span class="p">$</span> python3 tools/check_skills.py
-<span class="o">[OK]</span> 收入成本计提 / 流水凭证导入 / 金蝶日记账导入
-<span class="o">[OK]</span> HK往来生成 / 越南发票提取
-
-<span class="c"># 3. 启动本地工作台（仅监听 127.0.0.1）</span>
+<span class="o">[OK]</span> 5 个功能入口全部就绪
 <span class="p">$</span> WORKBENCH_PORT=8765 python3 workbench/server.py
-<span class="s">工作台已启动: http://127.0.0.1:8765</span>
-
-<span class="c"># 4. 打开浏览器，登录后开始使用</span>
-<span class="p">$</span> open http://127.0.0.1:8765</pre>
+<span class="s">工作台已启动: http://127.0.0.1:8765</span></pre>
         </div>
         <div>
           <div class="steps-list">
-            <div class="sitem"><span class="num">1</span><div><h4>环境准备</h4><p>macOS、Python 3.10+（需 <code>openpyxl</code>）、Node.js 20+，以及 WorkBuddy 桌面端（提供 5 个 Skill、<code>editor_sdk</code> 与 <code>workbuddy-pdf</code> 引擎）。</p></div></div>
-            <div class="sitem"><span class="num">2</span><div><h4>安装 Skill</h4><p>确认 5 个 Skill 位于 <code>~/.workbuddy/skills/</code>：<code>accrual-income-cost</code>、<code>liushui-voucher-import-kiki</code>、<code>kingdee-journal-import</code>、<code>hk-dealings</code>、<code>vn-invoice-extract</code>。</p></div></div>
-            <div class="sitem"><span class="num">3</span><div><h4>首次登录</h4><p>首次启动会自动创建默认账号（见 README），登录后请立即在右上角「修改」中更换用户名与密码，或直接注册新账号。</p></div></div>
-            <div class="sitem"><span class="num">4</span><div><h4>开始运算</h4><p>在「演算中心」选择入口、上传文件，等待指标与明细预览生成；产物保存在 <code>workbench/runs/&lt;run_id&gt;/out/</code>，随时可回看或重新导出。</p></div></div>
+            <div class="sitem"><span class="num">1</span><div><h4>获取代码</h4><p><code>git clone</code> 仓库即可：5 个 Skill 已打包在 <code>workbench/vendor/skills/</code>，不用再单独安装，也不依赖 WorkBuddy 桌面端。</p></div></div>
+            <div class="sitem"><span class="num">2</span><div><h4>启动服务</h4><p>Docker Compose 一条命令：镜像内置 Python 依赖（openpyxl、PyMuPDF）、Node.js 与 Tesseract OCR（越南语 + 英语）；macOS 上也可以直接 <code>python3 workbench/server.py</code>，优先用 WorkBuddy 的编辑器引擎与 PDF 引擎。</p></div></div>
+            <div class="sitem"><span class="num">3</span><div><h4>首次登录</h4><p>首次启动自动创建默认账号（用户名 <code>kiki</code>，初始密码见 README），登录后请立即在右上角「修改」中更换，或执行 <code>docker exec -it kiki-workbench python tools/set_login.py</code>；也可以直接注册新账号。</p></div></div>
+            <div class="sitem"><span class="num">4</span><div><h4>开始运算</h4><p>在「演算中心」选择入口、上传文件，查看指标与明细预览；产物保存在数据卷 <code>/data/runs/&lt;run_id&gt;/out/</code>（本机运行则在 <code>workbench/runs/</code>），随时可回看或重新导出。</p></div></div>
           </div>
-          <div class="callout"><b>为什么不能直接在 GitHub Pages 上运算？</b><br>Pages 只能托管静态页面，而上传、调用 Skill 脚本、读取本机引擎与导出都依赖本机 Python 服务。因此线上只发布这个展示页，完整工作台请在本地启动。</div>
-          <div class="callout info"><b>隐私说明</b><br>本仓库不包含任何真实业务数据：运行记录、登录文件、本机清单均已忽略，测试样例为合成数据；本页中的表格与数字均为虚构演示数据。</div>
+          <div class="callout"><b>为什么 GitHub Pages 上不能直接运算？</b><br>Pages 只能托管静态文件，运行不了 Python 后端。所以本页只做展示；完整工作台用 Docker 一条命令自托管到自己的服务器 / NAS / 内网（或本机），浏览器访问 <code>http://服务器IP:8765</code> 即可。HTTPS 反向代理、改端口、跨源访问等写法见 README 的「部署与运行」。</div>
+          <div class="callout info"><b>隐私说明</b><br>本仓库不包含任何真实业务数据：运行记录、账号文件、本机清单均已忽略，测试样例为合成数据；本页中的表格与数字均为虚构演示数据。自托管时，上传文件与运算结果只写在 <code>KIKI_HOME</code> 数据卷里，不会上传到任何第三方。</div>
         </div>
       </div>
     </section>
@@ -432,7 +428,7 @@
 <footer>
   <div class="foot-in">
     <span><b>Kiki 的工具箱</b> · finance-tools</span>
-    <span>5 个 Skill · 纯本机运行 · 127.0.0.1</span>
+    <span>5 个 Skill · 可自托管 · 数据只在你自己的机器上</span>
     <span class="sp"><a href="https://github.com/Kiki-seven7/finance-tools" target="_blank" rel="noopener">GitHub 仓库 ↗</a></span>
   </div>
 </footer>

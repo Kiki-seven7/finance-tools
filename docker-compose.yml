@@ -1,0 +1,29 @@
+services:
+  kiki-workbench:
+    build:
+      context: .
+      # 国内网络构建慢可取消注释，切换 APT / pip 镜像源：
+      # args:
+      #   APT_MIRROR: "mirrors.tuna.tsinghua.edu.cn"
+      #   PIP_INDEX_URL: "https://pypi.tuna.tsinghua.edu.cn/simple"
+    image: kiki-workbench:latest
+    container_name: kiki-workbench
+    restart: unless-stopped
+    ports:
+      # 前面挂 Nginx / Caddy 反向代理时改为 "127.0.0.1:8765:8765"，只让本机代理访问
+      - "8765:8765"
+    environment:
+      KIKI_HOME: /data
+      KIKI_HOST: 0.0.0.0
+      KIKI_PORT: "8765"
+      # 让 GitHub Pages 版前端（https://kiki-seven7.github.io）可跨源调用本后端时打开：
+      # KIKI_ALLOW_ORIGINS: "https://kiki-seven7.github.io"
+      # 强制 xlsx 构建器（默认 auto：有 editor_sdk 用编辑器引擎，否则用 openpyxl）：
+      # KIKI_XLSX_BUILDER: "openpyxl"
+    volumes:
+      - kiki_data:/data          # 历史运行 / 账号 / 会话 / 头像（持久化）
+      # 也可以改成绑定宿主机目录（NAS 上方便备份与迁移）：
+      # - ./kiki-data:/data
+
+volumes:
+  kiki_data:

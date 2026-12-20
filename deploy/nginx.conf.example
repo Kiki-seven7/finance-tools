@@ -1,0 +1,39 @@
+# Kiki 的工具箱 · Nginx HTTPS 反向代理示例
+# 用法：复制为 /etc/nginx/conf.d/kiki-tools.conf，替换 tools.example.com 与证书路径后：
+#   sudo nginx -t && sudo systemctl reload nginx
+# 后端保持 KIKI_HOST=127.0.0.1（只让本机 Nginx 访问），docker compose 映射端口改为 "127.0.0.1:8765:8765"。
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name tools.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    # nginx < 1.25 请改为: listen 443 ssl http2;
+    http2 on;
+    server_name tools.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/tools.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tools.example.com/privkey.pem;
+
+    # 上传走 base64 JSON（后端上限 300MB 原始文件 → 约 400MB 请求体）
+    client_max_body_size 420m;
+
+    # HK 往来约 40–60 秒、越南发票批量 PDF 可能数分钟，超时放宽
+    proxy_connect_timeout 15s;
+    proxy_send_timeout 900s;
+    proxy_read_timeout 900s;
+
+    location / {
+        proxy_pass http://127.0.0.1:8765;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+    }
+}
