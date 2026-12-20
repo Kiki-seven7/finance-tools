@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kiki 的工具箱</title>
+<link rel="icon" type="image/jpeg" href="/assets/logo.jpg" />
+<style>
+  :root{
+    --bg:#fdf3ef; --panel:#fffbf9; --ink:#41393a; --muted:#8b7c79; --line:#f0dfda;
+    --brand:#5c4a46; --accent:#c98474; --accent-soft:#fbebe6;
+    --ok:#4e8368; --ok-bg:#edf5f0; --warn:#a46a2c; --warn-bg:#fbf1e4;
+    --danger:#b2564c; --danger-bg:#fcedea; --shadow:0 1px 2px rgba(150,100,85,.07),0 10px 28px rgba(160,110,95,.10);
+    --radius:14px; --mono:"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); font-size:14px; line-height:1.5;
+  }
+  a{color:var(--accent)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px 64px}
+
+  /* 顶栏（含月历后高度较高，不再吸顶遮挡内容） */
+  header.top{background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:20}
+  .top-in{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:nowrap}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(145deg,var(--brand),#3b6c96);
+        display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;letter-spacing:.5px;flex:none}
+  .brand h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+  .brand p{margin:0;font-size:12px;color:var(--muted)}
+  .pills{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .top-right{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;margin-left:2px}
+
+  /* 顶栏月历（当月 · 含法定节假日 · 今日加粗 · 可切月/选年月/回今天） */
+  .cal-wrap{margin:0 auto;flex:none}
+  .cal-card{width:clamp(216px,25vw,258px);background:transparent;border:none;border-radius:0;
+    padding:4px 2px 5px;box-shadow:none;position:relative;user-select:none;-webkit-user-select:none}
+  .cal-head{display:flex;align-items:center;gap:2px;margin-bottom:3px}
+  .cal-nav{width:22px;height:22px;border-radius:7px;border:1px solid transparent;background:none;color:#8a7663;
+    font:inherit;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+  .cal-nav:hover{background:#fdf0db;border-color:#f3e0c0;color:#6b5748}
+  .cal-title{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:13px;font-weight:700;color:#4a3f36;
+    cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:2px 4px;border-radius:7px;
+    letter-spacing:.2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cal-title:hover{background:#fdf0db}
+  .cal-title .cal-caret{font-size:9px;color:#b09a80;line-height:1}
+  .cal-today{border:1px solid #f0e2cc;background:#fffaf0;color:#a0876c;font-size:10.5px;font-weight:600;
+    padding:1px 6px;border-radius:999px;cursor:pointer;font-family:inherit;line-height:1.55;flex:none}
+  .cal-today:hover{color:#8a6a3f;border-color:#e6c99f;background:#fff3df}
+  .cal-today.off{visibility:hidden;pointer-events:none}
+  .cal-wk{display:grid;grid-template-columns:repeat(7,1fr);font-size:10px;color:#b09a80;text-align:center;margin-bottom:1px}
+  .cal-wk span{height:15px;line-height:15px}
+  .cal-wk span.we{color:#cf8d7c}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+  .cal-blank{height:22px;display:block}
+  .cal-day{height:22px;border:none;background:none;border-radius:7px;font-family:inherit;color:var(--ink);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.02;padding:0;gap:0;
+    font-variant-numeric:tabular-nums;position:relative}
+  .cal-day:hover{background:#fdf0db}
+  .cal-day .dnum{font-size:11px;font-weight:500}
+  .cal-day .dtag{font-size:7.5px;font-weight:700;line-height:1.05;letter-spacing:-.1px}
+  .cal-day.wk .dnum{color:#a0876c}
+  .cal-day.hol{background:#fbe8e1}
+  .cal-day.hol:hover{background:#f7dcd3}
+  .cal-day.hol .dnum{color:#c0564a;font-weight:700}   /* 放假日：红色数字 + 淡红底色块 */
+  .cal-day.work .dnum{color:#4a3f36}
+  .cal-day.work .dtag{color:#a96f28}
+  .cal-day.sel{box-shadow:inset 0 0 0 1.5px #e2c08d}
+  .cal-day.today{background:var(--accent);box-shadow:0 2px 6px rgba(160,110,40,.32)}
+  .cal-day.today:hover{background:#b4712c}
+  .cal-day.today .dnum{color:#fff;font-weight:800}
+  .cal-day.today .dtag{color:#fff3db}
+  .cal-detail{margin-top:4px;padding-top:4px;border-top:1px dashed #f0e2cc;font-size:10.5px;color:#8a7663;
+    text-align:center;white-space:normal;line-height:1.4;min-height:18px}
+  .cal-detail b{color:#b2564c;font-weight:700}
+  .cal-pick{min-height:166px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+  .cal-py{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12.5px;font-weight:700;color:#4a3f36;
+    font-variant-numeric:tabular-nums}
+  .cal-months{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .cal-month{border:1px solid transparent;background:none;border-radius:8px;height:34px;font-family:inherit;
+    font-size:11.5px;color:#6b5748;cursor:pointer;font-variant-numeric:tabular-nums}
+  .cal-month:hover{background:#fdf0db;border-color:#f3e0c0}
+  .cal-month.cur{color:#b0691f;font-weight:700;background:#fff3df}
+  .cal-month.pick{background:var(--accent);color:#fff;font-weight:700}
+  /* 窄屏也保持单行：头像 | 月历 | 星星列（不换行） */
+  @media(max-width:860px){
+    .top-in{gap:10px;padding:12px 16px}
+    .brand{gap:10px;flex:0 1 auto;min-width:0}
+    .brand h1,.brand p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .star-buddy{width:96px;height:96px}
+    .top-right{gap:5px}
+  }
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:999px;
+        border:1px solid var(--line);background:#fafbfd;color:var(--muted)}
+  .pill i{width:7px;height:7px;border-radius:50%;background:#c0c8d4;display:inline-block}
+  .pill.ok{color:var(--ok);background:var(--ok-bg);border-color:#c9e9db}
+  .pill.ok i{background:var(--ok)}
+  .pill.bad{color:var(--danger);background:var(--danger-bg);border-color:#f6cfc9}
+  .pill.bad i{background:var(--danger)}
+
+  /* 功能入口 */
+  .section-title{display:flex;align-items:baseline;gap:10px;margin:28px 0 12px}
+  .section-title h2{font-size:15px;margin:0;font-weight:650}
+  .section-title span{font-size:12px;color:var(--muted)}
+  .entries{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:900px){.entries{grid-template-columns:1fr}}
+  .entry{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);
+         display:flex;flex-direction:column;gap:10px;transition:border-color .15s,box-shadow .15s,transform .15s;position:relative;cursor:pointer}
+  .entry:hover{transform:translateY(-1px);border-color:#c8d3e3}
+  .entry.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),var(--shadow)}
+  .entry.disabled{opacity:.55;cursor:not-allowed;transform:none}
+  .entry-head{display:flex;align-items:center;gap:10px}
+  .entry-icon{width:34px;height:34px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+  .entry h3{margin:0;font-size:15px;font-weight:650}
+  .entry .sub{font-size:12px;color:var(--muted);margin:-4px 0 0}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:11px;padding:2px 8px;border-radius:6px;background:#f2f5f9;color:#475467;border:1px solid #e6ebf2;font-family:var(--mono)}
+  .entry .foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding-top:6px}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:9px;font-size:13px;
+       cursor:pointer;font-weight:550;transition:all .15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:#c3cfdf;background:#fafcff}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#255fdb}
+  .btn.dark{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.dark:hover{background:#18304a}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
+  .entry .hint{font-size:11.5px;color:var(--muted)}
+  .entry .err-inline{font-size:12px;color:var(--danger);background:var(--danger-bg);border:1px solid #f6cfc9;border-radius:8px;padding:6px 8px;display:none}
+  .entry.disabled .err-inline{display:block}
+  .drop-hint{border:1px dashed #cbd5e1;border-radius:9px;padding:8px 10px;font-size:12px;color:var(--muted);text-align:center;background:#fbfcfe}
+  .entry.dragover{border-color:var(--accent);background:#f7faff}
+  .entry.dragover .drop-hint{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+  /* 运行中 */
+  .running{display:none;margin-top:20px;background:var(--panel);border:1px solid #d6e2ff;border-radius:var(--radius);padding:14px 18px;
+           box-shadow:var(--shadow);align-items:center;gap:12px}
+  .running.show{display:flex}
+  .spinner{width:18px;height:18px;border:2.5px solid #d6e2ff;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .running b{font-weight:600}
+  .running span{color:var(--muted);font-size:13px}
+
+  /* 结果 */
+  .result{display:none;margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .result.show{display:block}
+  .res-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(180deg,#fbfcfe,#fff)}
+  .res-head h3{margin:0;font-size:15px;font-weight:650}
+  .res-head .meta{font-size:12px;color:var(--muted)}
+  .badge{font-size:12px;padding:3px 10px;border-radius:999px;font-weight:600}
+  .badge.ok{background:var(--ok-bg);color:var(--ok)}
+  .badge.err{background:var(--danger-bg);color:var(--danger)}
+  .res-actions{margin-left:auto;display:flex;gap:8px}
+  /* 指标卡：紧凑小尺寸（减少留白与字号，7 项可排成一行） */
+  .metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:8px;padding:12px 20px 4px}
+  .metric{border:1px solid var(--line);border-radius:10px;padding:8px 11px 9px;background:#fbfcfe;min-width:0}
+  .metric .label{font-size:11px;color:var(--muted);line-height:1.35}
+  .metric .value{font-size:17px;font-weight:680;letter-spacing:.1px;margin-top:1px;line-height:1.3;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+  .metric .hint{font-size:10.5px;color:var(--muted);margin-top:1px;line-height:1.35}
+  .metric.primary .value{color:var(--brand)}
+  .metric.ok .value{color:var(--ok)}
+  .metric.warn{border-color:#f6d6a8;background:var(--warn-bg)} .metric.warn .value{color:var(--warn)}
+  .metric.danger{border-color:#f6cfc9;background:var(--danger-bg)} .metric.danger .value{color:var(--danger)}
+  .notes{margin:10px 20px 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+  .notes li{font-size:12.5px;color:var(--warn);background:var(--warn-bg);border:1px solid #f6d6a8;border-radius:8px;padding:7px 10px}
+  .err-box{margin:16px 20px;background:var(--danger-bg);border:1px solid #f6cfc9;border-radius:10px;padding:14px 16px;color:var(--danger)}
+  .err-box .t{font-weight:650;margin-bottom:4px}
+  .err-box .m{font-size:13px;white-space:pre-wrap;word-break:break-word}
+  .err-box details{margin-top:8px;font-size:12px;color:#8a3a33}
+  .err-box pre{margin:6px 0 0;white-space:pre-wrap;font-family:var(--mono);font-size:11.5px;background:#fff;border:1px solid #f6cfc9;border-radius:8px;padding:8px;max-height:200px;overflow:auto}
+
+  .outputs{padding:16px 20px 20px}
+  .file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .file-row .fname{font-family:var(--mono);font-size:12.5px;color:#344054;background:#f2f5f9;border:1px solid #e6ebf2;border-radius:7px;padding:4px 8px}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:0}
+  .tab{border:none;background:none;padding:8px 14px;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:550}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .tab:hover{color:var(--ink)}
+  .table-wrap{border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;overflow:auto;max-height:460px}
+  table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+  table.grid th{position:sticky;top:0;background:#f2f5f9;color:#344054;font-weight:600;text-align:left;padding:8px 10px;
+                border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+  table.grid td{padding:7px 10px;border-bottom:1px solid #eef1f6;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+  table.grid tr:last-child td{border-bottom:none}
+  table.grid tr:hover td{background:#fafcff}
+  td.num{text-align:right;font-family:var(--mono);font-size:12px}
+  .table-foot{font-size:12px;color:var(--muted);padding:8px 4px 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .empty{padding:28px;text-align:center;color:var(--muted);font-size:13px}
+  details.raw{margin:0 20px 18px;font-size:12px}
+  details.raw summary{cursor:pointer;color:var(--muted)}
+  details.raw pre{margin:8px 0 0;background:#0f1b2a;color:#d7e3f4;padding:12px 14px;border-radius:10px;font-family:var(--mono);
+                  font-size:11.5px;overflow:auto;max-height:240px;white-space:pre-wrap}
+
+  /* 最近运行 */
+  .runs{margin-top:28px}
+  .runs table{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12.5px}
+  .runs col.c-time{width:16%} .runs col.c-entry{width:16%} .runs col.c-file{width:12%}
+  .runs col.c-metrics{width:31%} .runs col.c-status{width:10%} .runs col.c-act{width:15%}
+  .runs th{text-align:left;background:#f8fafc;color:#475467;font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .runs td{padding:9px 12px;border-bottom:1px solid #eef1f6;vertical-align:top;overflow-wrap:break-word}
+  .runs tr:last-child td{border-bottom:none}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#c0c8d4}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--danger)}
+  .runs-wrap{overflow-x:auto;border-radius:12px}
+  .runs td.nowrap,.runs th.nowrap{white-space:nowrap}
+  .runs td .sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .runs .run-clock{white-space:nowrap;margin-left:5px}
+  @media(max-width:600px){ .runs .run-clock{display:block;margin-left:0} }
+  .runs .run-file{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .runs .run-metrics{color:#5b6779}
+  .runs .run-metrics-clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.5;word-break:break-word}
+  .runs tr.fail .run-metrics{color:var(--danger)}
+  .runs tbody tr:hover td{background:#fdf8ee}
+  .runs tbody tr.sel td{background:#fbf3e4}
+  .runs .btn.sm{padding:4px 10px;font-size:12px}
+  @media(min-width:1000px){
+    .runs col.c-time{width:16%} .runs col.c-entry{width:12%} .runs col.c-file{width:17%}
+    .runs col.c-metrics{width:31%} .runs col.c-status{width:9%} .runs col.c-act{width:15%}
+  }
+  @media(max-width:860px){
+    .runs th,.runs td{padding:8px 7px}
+    .runs table{font-size:12px}
+    .runs .btn.sm{padding:4px 8px;font-size:11.5px}
+    .runs td .sub{font-size:10.5px}
+  }
+
+  /* toast */
+  .toasts{position:fixed;right:20px;top:74px;z-index:99;display:flex;flex-direction:column;gap:10px;max-width:400px}
+  .toast{background:#fff;border:1px solid var(--line);border-left:4px solid var(--danger);border-radius:10px;padding:12px 14px;
+         box-shadow:0 10px 30px rgba(16,24,40,.16);display:flex;gap:10px;animation:slidein .2s ease}
+  .toast.warn{border-left-color:var(--warn)}
+  .toast .tt{font-weight:650;font-size:13px;color:var(--ink)}
+  .toast .tm{font-size:12.5px;color:#475467;margin-top:2px;word-break:break-word}
+  .toast .x{margin-left:auto;border:none;background:none;cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:0 2px}
+  @keyframes slidein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .foot-note{text-align:center;color:#98a2b3;font-size:12px;margin-top:28px}
+</style>
+<style>
+  /* ===== 主题：星星人（奶油黄 × 星夜｜暖奶白底 + 小星星点缀，深暖灰文字护眼）=====
+     只改观感，不动结构与逻辑；表格数字用深暖灰 --ink，不被点缀色抢眼。 */
+  :root{
+    --bg:#fff8e9; --panel:#fffcf5; --ink:#4a3f36; --muted:#94857a; --line:#f0e2cc;
+    --brand:#6b5748; --accent:#c07c33; --accent-soft:#fdf0db;
+    --ok:#4f8a6e; --ok-bg:#ecf6ef; --warn:#a96f28; --warn-bg:#fdf3e2;
+    --danger:#b2564c; --danger-bg:#fcece9;
+  }
+  body{
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg%3E%3Cpath d='M30 18 q1.8 7.2 9 9 q-7.2 1.8 -9 9 q-1.8 -7.2 -9 -9 q7.2 -1.8 9 -9z' fill='%23f0c97e' fill-opacity='.55'/%3E%3Cpath d='M132 46 q1.3 5.2 6.5 6.5 q-5.2 1.3 -6.5 6.5 q-1.3 -5.2 -6.5 -6.5 q5.2 -1.3 6.5 -6.5z' fill='%23a9bdea' fill-opacity='.5'/%3E%3Cpath d='M64 108 q1.5 6 7.5 7.5 q-6 1.5 -7.5 7.5 q-1.5 -6 -7.5 -7.5 q6 -1.5 7.5 -7.5z' fill='%23f3b7a8' fill-opacity='.5'/%3E%3Cpath d='M146 142 q1.2 4.8 6 6 q-4.8 1.2 -6 6 q-1.2 -4.8 -6 -6 q4.8 -1.2 6 -6z' fill='%23f0c97e' fill-opacity='.5'/%3E%3Ccircle cx='96' cy='24' r='1.8' fill='%23f0c97e' fill-opacity='.6'/%3E%3Ccircle cx='24' cy='84' r='1.6' fill='%23a9bdea' fill-opacity='.55'/%3E%3Ccircle cx='120' cy='96' r='1.6' fill='%23f0c97e' fill-opacity='.55'/%3E%3Ccircle cx='170' cy='12' r='1.4' fill='%23f3b7a8' fill-opacity='.5'/%3E%3Ccircle cx='82' cy='164' r='1.6' fill='%23a9bdea' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E") repeat,
+      radial-gradient(1000px 620px at 8% -12%, #ffedc6 0%, rgba(255,237,198,0) 62%),
+      radial-gradient(900px 560px at 96% -6%, #ffe3d2 0%, rgba(255,227,210,0) 58%),
+      radial-gradient(760px 520px at 86% 108%, #e8f0fc 0%, rgba(232,240,252,0) 60%),
+      linear-gradient(180deg,#fff8e9 0%,#fdf5e6 48%,#fffaf1 100%);
+    background-attachment:fixed;
+  }
+  /* 头像框：可更换头像（双击放大 · 右键更换，默认 logo.jpg，上传后存 /assets/avatar.*） */
+  .logo{
+    width:46px;height:46px;border-radius:14px;padding:0;overflow:visible;position:relative;cursor:pointer;
+    background:#fff3e4;border:none;color:transparent;font-size:0;user-select:none;-webkit-user-select:none;
+    box-shadow:0 0 0 2px #fffaf0,0 0 0 3.5px #f0d5b2,0 4px 12px rgba(200,150,90,.22);
+    transition:transform .15s,box-shadow .15s;
+  }
+  .logo:hover{transform:translateY(-1px);box-shadow:0 0 0 2px #fffaf0,0 0 0 3.5px var(--accent),0 6px 14px rgba(200,150,90,.28)}
+  .logo img{width:100%;height:100%;object-fit:cover;object-position:50% 46%;display:block;border-radius:12px;pointer-events:none}
+  .avatar-edit{position:absolute;inset:0;border-radius:12px;display:grid;place-items:center;background:rgba(60,48,38,.45);
+               color:#fff;font-size:9px;font-weight:600;letter-spacing:0;opacity:0;transition:opacity .15s;pointer-events:none}
+  .avatar-mask{position:fixed;inset:0;z-index:130;background:rgba(58,45,32,.58);backdrop-filter:blur(5px);
+    display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+  .avatar-mask[hidden]{display:none}
+  .avatar-zoom-box{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%;max-height:100%;
+    animation:zoomIn .18s ease-out}
+  @keyframes zoomIn{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+  .avatar-zoom-box img{max-width:min(82vw,600px);max-height:70vh;width:auto;height:auto;display:block;
+    border-radius:22px;border:5px solid #fffaf0;background:#fffaf0;
+    box-shadow:0 24px 70px rgba(40,28,16,.45),0 0 0 1px rgba(240,213,178,.6);object-fit:contain}
+  .avatar-zoom-cap{font-size:12px;color:#fff6e6;background:rgba(74,58,40,.55);border:1px solid rgba(255,240,214,.28);
+    padding:6px 14px;border-radius:999px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+  .avatar-zoom-cap span{font-size:11px;color:#ecdfc9}
+  .logo:hover .avatar-edit,.logo:focus-visible .avatar-edit{opacity:1}
+  .avatar-badge{position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;border-radius:50%;background:#ffd166;color:#8a5a15;
+                font-size:10px;line-height:1;display:grid;place-items:center;border:1.5px solid #fffcf5;
+                box-shadow:0 1px 3px rgba(160,110,40,.25);z-index:2}
+  /* 右上角星星人（比 3 倍略收小） */
+  .star-buddy{width:120px;height:120px;flex:none;margin-left:4px;filter:drop-shadow(0 5px 10px rgba(200,150,70,.28));
+              animation:buddyBob 4.5s ease-in-out infinite}
+  .star-buddy svg{width:100%;height:100%;display:block}
+  @keyframes buddyBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+  /* 视图切换 + 技能汇总 */
+  .view-nav{display:inline-flex;gap:4px;margin-top:22px;padding:4px;background:#fffaf0;border:1px solid var(--line);border-radius:999px}
+  .view-tab{border:none;background:none;padding:6px 16px;border-radius:999px;font-size:13px;color:var(--muted);cursor:pointer;
+            font-weight:600;transition:all .15s;font-family:inherit}
+  .view-tab:hover{color:var(--ink)}
+  .view-tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 6px rgba(180,120,50,.25)}
+  .skills-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+  .skill-card{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:18px;
+              box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+  .skill-card h3{margin:0;font-size:15px;font-weight:650}
+  .skill-card .sub{font-size:12.5px;color:var(--muted);margin:0}
+  .skill-skill{font-family:var(--mono);font-size:12px;background:#fdf1dd;border:1px solid #f3e0c0;color:#6f5a43;
+               border-radius:7px;padding:4px 9px;align-self:flex-start;word-break:break-all;max-width:100%}
+  .skill-card .foot{margin-top:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:4px}
+  .entry.pulse{animation:entryPulse 1.2s ease}
+  @keyframes entryPulse{0%,100%{box-shadow:var(--shadow)}30%{box-shadow:0 0 0 4px rgba(192,124,51,.24),var(--shadow)}}
+  .toast.ok{border-left-color:var(--ok)}
+  .pill{background:#fffaf0;border-color:#f1e4cf}
+  .pill i{background:#e0cdb0}
+  .pill.ok{border-color:#cfe6d6}
+  .entry:hover{border-color:#ecd2ad}
+  .btn{background:#fffdf8;border-color:#f0e2cc}
+  .btn:hover{border-color:#e6c99f;background:#fff8ea}
+  .btn.primary:hover{background:#a9691f}
+  .btn.dark:hover{background:#57473b}
+  .chip{background:#fdf1dd;color:#6f5a43;border-color:#f3e0c0}
+  .drop-hint{border-color:#eed9b8;background:#fffbf2}
+  .entry.dragover{background:#fff7e6}
+  .running{border-color:#f1dcb9}
+  .spinner{border-color:#f1dcb9}
+  .res-head{background:linear-gradient(180deg,#fffbf1,#fffdf9)}
+  .metric{background:#fffbf2;border-color:#f1e4cf}
+  .metric.warn{border-color:#f0d7b3}
+  .metric.danger{border-color:#f3cfc9}
+  .notes li{border-color:#f0d7b3}
+  .err-box{border-color:#f3cfc9}
+  .err-box pre{background:#fffaf5;border-color:#f3cfc9}
+  .file-row .fname{background:#fdf1dd;color:#6a583f;border-color:#f3e0c0}
+  table.grid th{background:#fbf0da;color:#63513c}
+  table.grid td{border-bottom-color:#f7ecd9}
+  table.grid tr:hover td{background:#fffaf0}
+  .runs th{background:#fbf1de;color:#63513c}
+  .runs td{border-bottom-color:#f7ecd9}
+  .toast{background:#fffdf8;box-shadow:0 10px 30px rgba(170,125,70,.2)}
+  details.raw pre{background:#4a3d30;color:#f8ecd8}
+  .err-box details{color:#8a4a42}
+  .foot-note{color:#b8a488}
+
+  /* ===== 技能包：可点击的 skill 胶囊 + 预览弹窗 ===== */
+  button.skill-skill{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-family:var(--mono);
+    transition:all .15s;text-align:left;line-height:1.35}
+  button.skill-skill:hover{background:#fbe7c8;border-color:#e8c894;color:#5b4832}
+  button.skill-skill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button.skill-skill svg{width:13px;height:13px;flex:none}
+  button.skill-skill .pkg-arrow{margin-left:2px;font-family:inherit;color:#b08a56;font-size:11px}
+  .pkg-mask{position:fixed;inset:0;z-index:120;background:rgba(74,58,44,.34);backdrop-filter:blur(2px);
+    display:flex;align-items:center;justify-content:center;padding:24px}
+  .pkg-mask[hidden]{display:none}
+  .pkg-dialog{width:min(860px,100%);max-height:min(82vh,720px);display:flex;flex-direction:column;
+    background:#fffdf8;border:1.5px solid var(--line);border-radius:16px;
+    box-shadow:0 18px 60px rgba(120,86,40,.28);overflow:hidden}
+  .pkg-head{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 12px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#fffaf0,#fffdf9)}
+  .pkg-head h3{margin:0;font-size:16px;font-weight:650}
+  .pkg-head .pkg-sub{font-family:var(--mono);font-size:12px;color:#6f5a43;margin-top:4px;word-break:break-all}
+  .pkg-head .pkg-meta{font-size:12px;color:var(--muted);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap}
+  .pkg-close{margin-left:auto;flex:none;border:1px solid var(--line);background:#fffdf8;color:var(--muted);
+    width:30px;height:30px;border-radius:9px;cursor:pointer;font-size:16px;line-height:1;font-family:inherit}
+  .pkg-close:hover{color:var(--ink);border-color:#e6c99f;background:#fff8ea}
+  .pkg-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(240px,320px) 1fr}
+  .pkg-files{overflow:auto;border-right:1px solid var(--line);padding:10px;background:#fffcf5}
+  .pkg-group{font-size:11px;color:var(--muted);padding:8px 8px 4px;letter-spacing:.02em}
+  .pkg-file{display:flex;align-items:center;gap:8px;width:100%;border:1px solid transparent;background:none;
+    border-radius:8px;padding:6px 8px;cursor:pointer;text-align:left;font-family:inherit;color:var(--ink);font-size:12.5px}
+  .pkg-file:hover{background:#fff3e0;border-color:#f3e0c0}
+  .pkg-file.active{background:#fbe7c8;border-color:#e8c894}
+  .pkg-file .fname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:11.5px}
+  .pkg-file .fsize{flex:none;font-size:10.5px;color:var(--muted)}
+  .pkg-file.bin .fname{color:#7b6a5a}
+  .pkg-preview{overflow:auto;padding:0;display:flex;flex-direction:column;min-width:0;background:#fffefb}
+  .pkg-prev-head{padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;
+    color:#6f5a43;background:#fffaf0;display:flex;align-items:center;gap:8px}
+  .pkg-prev-head .tag{margin-left:auto;font-family:inherit;font-size:10.5px;color:var(--muted)}
+  .pkg-preview pre{margin:0;padding:14px;font-family:var(--mono);font-size:11.5px;line-height:1.65;
+    color:#4a3f36;white-space:pre-wrap;word-break:break-word;flex:1;overflow:auto}
+  .pkg-empty{padding:28px 18px;color:var(--muted);font-size:12.5px;line-height:1.7}
+  .pkg-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line);
+    background:#fffaf0}
+  .pkg-foot .note{font-size:11.5px;color:var(--muted)}
+  .pkg-foot .btn{margin-left:auto}
+  .pkg-foot a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  @media(max-width:760px){.pkg-body{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+    .pkg-files{border-right:none;border-bottom:1px solid var(--line);max-height:180px}}
+
+  /* ===== 登录保护（打开工具箱先登录）===== */
+  body.locked{overflow:hidden}
+  body.locked > header.top, body.locked > .wrap{display:none}
+  .login-mask{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:24px;
+    background:
+      radial-gradient(1000px 520px at 12% 0%, #ffedc6 0%, rgba(255,237,198,0) 60%),
+      radial-gradient(900px 500px at 96% 8%, #ffe3d2 0%, rgba(255,227,210,0) 58%),
+      linear-gradient(180deg,#fff8e9 0%,#fdf5e6 52%,#fffaf1 100%)}
+  .login-mask[hidden]{display:none}
+  .login-card{width:min(360px,100%);background:#fffcf5;border:1px solid #f0e2cc;border-radius:20px;
+    padding:30px 28px 22px;box-shadow:0 10px 34px rgba(160,125,70,.18),0 2px 6px rgba(160,125,70,.08);
+    text-align:center;position:relative}
+  .login-card::before{content:"✦";position:absolute;top:14px;right:18px;color:#e8c894;font-size:14px}
+  .login-card::after{content:"✦";position:absolute;bottom:16px;left:18px;color:#d9e4f7;font-size:11px}
+  .login-avatar{width:68px;height:68px;border-radius:50%;object-fit:cover;object-position:50% 42%;display:block;margin:0 auto 12px;
+    border:3px solid #fffaf0;box-shadow:0 0 0 2px #f0d5b2,0 6px 16px rgba(200,150,90,.25)}
+  .login-card h2{margin:0;font-size:19px;color:#4a3f36;letter-spacing:.5px}
+  .login-sub{margin:6px 0 20px;font-size:12.5px;color:#94857a}
+  .login-field{display:block;text-align:left;margin-bottom:13px}
+  .login-field span{display:block;font-size:12px;color:#8b7c79;margin-bottom:5px}
+  .login-field input{width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #f0e2cc;border-radius:10px;
+    background:#fffdf9;color:#4a3f36;font-size:14px;outline:none;font-family:inherit;
+    transition:border-color .15s,box-shadow .15s}
+  .login-field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #fdf0db}
+  .pwd-wrap{position:relative;display:block}
+  .pwd-wrap input{padding-right:42px}
+  .pwd-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;
+    display:grid;place-items:center;border:none;background:none;padding:0;border-radius:8px;
+    color:#a0876c;cursor:pointer;transition:background .15s,color .15s}
+  .pwd-eye:hover{background:#fdf0db;color:#8a6a3f}
+  .pwd-eye .eye-slash{display:none}
+  .pwd-eye.shown .eye-slash{display:initial}
+  .login-err{min-height:18px;font-size:12px;color:#c0564a;text-align:left;margin:-4px 0 8px}
+  .login-btn{width:100%;padding:11px 0;font-size:14px;border-radius:11px;letter-spacing:4px;font-weight:600;cursor:pointer;
+    background:var(--accent);border:1px solid var(--accent);color:#fff}
+  .login-btn:hover{background:#b87163}
+  .login-btn[disabled]{opacity:.65;cursor:default}
+  .login-note{margin-top:14px;font-size:11px;color:#b8a488}
+  .login-field[hidden]{display:none}
+  .login-switch{margin:12px 0 0;font-size:12px;color:#94857a}
+  .login-link{border:none;background:none;padding:0 2px;font-family:inherit;font-size:12px;font-weight:600;
+    color:#b8714f;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .login-link:hover{color:#9c5a3c}
+
+  /* ===== 顶栏账号区 + 修改账号弹窗 ===== */
+  .account{display:flex;align-items:center;gap:2px;background:#fffaf0;border:1px solid #f1e4cf;
+    border-radius:999px;padding:3px 5px 3px 12px;font-size:12px;color:#7b6a5a;flex:none}
+  .account[hidden]{display:none}
+  .account .who{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#5a4b3e}
+  .acct-btn{border:none;background:none;font-family:inherit;font-size:11.5px;color:#a0876c;cursor:pointer;
+    padding:3px 7px;border-radius:999px;transition:background .15s,color .15s}
+  .acct-btn:hover{background:#fdf0db;color:#8a6a3f}
+  .acct-mask{position:fixed;inset:0;z-index:160;background:rgba(58,45,32,.42);backdrop-filter:blur(3px);
+    display:grid;place-items:center;padding:20px}
+  .acct-mask[hidden]{display:none}
+  .acct-dialog{width:min(380px,100%);background:#fffcf5;border:1px solid #f0e2cc;border-radius:16px;
+    padding:20px 22px 16px;box-shadow:0 14px 40px rgba(120,90,50,.25)}
+  .acct-dialog h3{margin:0 0 4px;font-size:16px;color:#4a3f36}
+  .acct-dialog .sub{margin:0 0 14px;font-size:12px;color:#94857a;line-height:1.6}
+  .acct-dialog .login-field{margin-bottom:11px}
+  .acct-row{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+  .acct-err{min-height:16px;font-size:12px;color:#c0564a;margin-top:2px}
+</style>
+</head>
+<body class="locked">
+<!-- 登录遮罩：未登录时显示 -->
+<div class="login-mask" id="loginMask" hidden role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <form class="login-card" id="loginForm" autocomplete="off" novalidate>
+    <img class="login-avatar" id="loginAvatar" src="/assets/logo.jpg" alt="Kiki">
+    <h2 id="loginTitle">Kiki 的工具箱</h2>
+    <p class="login-sub" id="loginSub">请输入用户名和密码后进入工作台</p>
+    <label class="login-field"><span>用户名</span>
+      <input id="loginUser" name="username" type="text" autocomplete="username" placeholder="请输入用户名" maxlength="32">
+    </label>
+    <label class="login-field"><span>密码</span>
+      <span class="pwd-wrap">
+        <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" maxlength="128">
+        <button type="button" class="pwd-eye" data-target="loginPass" title="显示密码" aria-label="显示密码"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/><path class="eye-slash" d="M3 3l18 18"/></svg></button>
+      </span>
+    </label>
+    <label class="login-field" id="loginConfirmWrap" hidden><span>确认密码</span>
+      <span class="pwd-wrap">
+        <input id="loginConfirm" name="confirm" type="password" autocomplete="new-password" placeholder="请再输入一次密码" maxlength="128">
+        <button type="button" class="pwd-eye" data-target="loginConfirm" title="显示密码" aria-label="显示密码"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/><path class="eye-slash" d="M3 3l18 18"/></svg></button>
+      </span>
+    </label>
+    <div class="login-err" id="loginErr" role="alert"></div>
+    <button class="login-btn" id="loginBtn" type="submit">登 录</button>
+    <p class="login-switch"><span id="loginSwitchTip">还没有账号？</span>
+      <button type="button" class="login-link" id="loginModeBtn">注册新账号</button></p>
+    <div class="login-note">本机专属工具 · 仅 127.0.0.1 可访问</div>
+  </form>
+</div>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <button type="button" class="logo" id="avatarBtn" title="双击放大查看 · 右键更换头像" aria-label="头像：双击放大查看，右键更换图片">
+        <img id="avatarImg" src="/assets/logo.jpg" alt="Kiki 头像">
+        <span class="avatar-edit" aria-hidden="true">右键换</span>
+        <span class="avatar-badge" aria-hidden="true">✦</span>
+      </button>
+      <input type="file" id="avatarInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+      <div>
+        <h1>Kiki 的工具箱</h1>
+        <p>关关难过关关过</p>
+      </div>
+    </div>
+    <div class="cal-wrap">
+      <div class="cal-card" id="calCard" role="group" aria-label="月历（含法定节假日）"></div>
+    </div>
+    <div class="top-right">
+      <div class="account" id="accountBox" hidden>
+        <span class="who" id="accountName" title="当前登录账号">—</span>
+        <button type="button" class="acct-btn" id="acctOpen" title="修改用户名 / 密码">修改</button>
+        <button type="button" class="acct-btn" id="logoutBtn" title="退出登录">退出</button>
+      </div>
+      <div class="star-buddy" title="星星人" aria-hidden="true">
+      <svg viewBox="-4 -4 68 68" role="img">
+        <path d="M56 7q1.2 4.2 5.4 5.4-4.2 1.2-5.4 5.4-1.2-4.2-5.4-5.4 4.2-1.2 5.4-5.4z" fill="#a9bdea" opacity=".85"/>
+        <path d="M7 10q.9 3.2 4.1 4.1-3.2.9-4.1 4.1-.9-3.2-4.1-4.1 3.2-.9 4.1-4.1z" fill="#f3b7a8" opacity=".85"/>
+        <circle cx="9" cy="37" r="3.6" fill="#ffd66b" stroke="#eab14a" stroke-width="2.2"/>
+        <circle cx="51" cy="37" r="3.6" fill="#ffd66b" stroke="#eab14a" stroke-width="2.2"/>
+        <polygon points="30,9 35.3,20.7 48.1,22.1 38.6,30.8 41.2,43.4 30,36 18.8,43.4 21.4,30.8 11.9,22.1 24.7,20.7"
+                 fill="#ffd66b" stroke="#eab14a" stroke-width="3" stroke-linejoin="round"/>
+        <ellipse cx="25" cy="27" rx="1.9" ry="2.3" fill="#5a4334"/>
+        <ellipse cx="35" cy="27" rx="1.9" ry="2.3" fill="#5a4334"/>
+        <circle cx="25.6" cy="26.1" r=".7" fill="#fff"/>
+        <circle cx="35.6" cy="26.1" r=".7" fill="#fff"/>
+        <circle cx="20.4" cy="31.4" r="2.8" fill="#ffa896" opacity=".78"/>
+        <circle cx="39.6" cy="31.4" r="2.8" fill="#ffa896" opacity=".78"/>
+        <path d="M27.4 31q2.6 2.3 5.2 0" fill="none" stroke="#8a5a4a" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      </div>
+      <div class="pills" id="skillPills"></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="view-nav" role="tablist">
+    <button class="view-tab active" data-view="skills" role="tab">技能汇总</button>
+    <button class="view-tab" data-view="home" role="tab">演算中心</button>
+  </div>
+
+  <div id="viewSkills">
+    <div class="section-title">
+      <h2>技能汇总</h2>
+      <span>本机已校验的 Skill 一览 · 点击「前往演算中心」直达对应卡片</span>
+    </div>
+    <div class="skills-grid" id="skillsGrid"></div>
+  </div>
+
+  <div id="viewHome" hidden>
+    <div class="section-title">
+      <h2>演算中心</h2>
+      <span>点选入口 → 上传原始文件（Excel / CSV）→ 自动调用对应 Skill 演算</span>
+    </div>
+    <div class="entries" id="entries"></div>
+
+    <div class="running" id="running">
+      <div class="spinner"></div>
+      <div><b id="runningTitle">正在执行 Skill</b> <span id="runningSub">解析数据并生成结果…</span></div>
+    </div>
+
+    <div class="result" id="result"></div>
+
+    <div class="runs" id="runs"></div>
+  </div>
+
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<!-- 修改用户名 / 密码弹窗 -->
+<div class="acct-mask" id="acctModal" hidden role="dialog" aria-modal="true" aria-labelledby="acctTitle">
+  <form class="acct-dialog" id="acctForm" autocomplete="off" novalidate>
+    <h3 id="acctTitle">修改登录账号</h3>
+    <p class="sub">当前用户名：<b id="acctCurUser">—</b>。需要先验证当前密码；新用户名或新密码留空表示该项不修改。</p>
+    <label class="login-field"><span>当前密码</span>
+      <span class="pwd-wrap">
+        <input id="acctCur" type="password" autocomplete="current-password" placeholder="请输入当前密码" maxlength="128">
+        <button type="button" class="pwd-eye" data-target="acctCur" title="显示密码" aria-label="显示密码"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/><path class="eye-slash" d="M3 3l18 18"/></svg></button>
+      </span>
+    </label>
+    <label class="login-field"><span>新用户名（可选）</span>
+      <input id="acctNewUser" type="text" autocomplete="off" placeholder="留空则不修改用户名" maxlength="32">
+    </label>
+    <label class="login-field"><span>新密码（可选）</span>
+      <span class="pwd-wrap">
+        <input id="acctNewPass" type="password" autocomplete="new-password" placeholder="至少 4 位，留空则不修改密码" maxlength="128">
+        <button type="button" class="pwd-eye" data-target="acctNewPass" title="显示密码" aria-label="显示密码"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/><path class="eye-slash" d="M3 3l18 18"/></svg></button>
+      </span>
+    </label>
+    <div class="acct-err" id="acctErr" role="alert"></div>
+    <div class="acct-row">
+      <button type="button" class="btn" id="acctCancel">取消</button>
+      <button type="submit" class="btn primary" id="acctSave">保存修改</button>
+    </div>
+  </form>
+</div>
+
+<!-- 头像大图预览（双击头像打开） -->
+<div class="avatar-mask" id="avatarZoom" hidden role="dialog" aria-modal="true" aria-label="头像大图预览">
+  <div class="avatar-zoom-box">
+    <img id="avatarZoomImg" src="/assets/logo.jpg" alt="Kiki 头像大图">
+    <div class="avatar-zoom-cap">双击头像放大 · 右键头像更换图片<span>点击空白处或按 Esc 关闭</span></div>
+  </div>
+</div>
+
+<!-- 技能包预览 / 下载弹窗 -->
+<div class="pkg-mask" id="pkgModal" hidden role="dialog" aria-modal="true" aria-labelledby="pkgTitle">
+  <div class="pkg-dialog">
+    <div class="pkg-head">
+      <div style="min-width:0">
+        <h3 id="pkgTitle">技能包</h3>
+        <div class="pkg-sub" id="pkgSub">skill: —</div>
+        <div class="pkg-meta" id="pkgMeta"></div>
+      </div>
+      <button type="button" class="pkg-close" id="pkgClose" aria-label="关闭">×</button>
+    </div>
+    <div class="pkg-body">
+      <div class="pkg-files" id="pkgFiles"></div>
+      <div class="pkg-preview" id="pkgPreview">
+        <div class="pkg-empty">点击左侧文件，可在此预览说明、脚本与规则内容。</div>
+      </div>
+    </div>
+    <div class="pkg-foot">
+      <span class="note" id="pkgNote"></span>
+      <a class="btn primary" id="pkgDownload" href="#" download>下载并保存压缩包</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const state = { skills: [], activeId: null, result: null, activeOutput: 0, activeSheet: 0, selectedOutputs: new Set([0]), busy: false };
+
+  const $ = (s, el) => (el || document).querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // 指标数值千位分隔：纯数字（可带负号/小数）按 3 位加逗号，其余原样（如“平衡”“2,097,581.23”）
+  function fmtMetricValue(v){
+    if (v == null) return '';
+    const s = String(v).trim();
+    if (!/^-?\d+(\.\d+)?$/.test(s)) return s;
+    const neg = s.startsWith('-');
+    const [ip, dp] = s.replace(/^-/, '').split('.');
+    const grouped = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + grouped + (dp != null ? '.' + dp : '');
+  }
+  const fmtNum = v => (typeof v === 'number')
+      ? new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 2}).format(v)
+      : esc(v);
+
+  /* ---------------- toast ---------------- */
+  function toast(title, msg, kind){
+    const box = document.createElement('div');
+    box.className = 'toast' + (kind === 'warn' ? ' warn' : kind === 'ok' ? ' ok' : '');
+    box.innerHTML = '<div><div class="tt">' + esc(title) + '</div>' +
+      (msg ? '<div class="tm">' + esc(msg) + '</div>' : '') + '</div>' +
+      '<button class="x" title="关闭">×</button>';
+    box.querySelector('.x').onclick = () => box.remove();
+    $('#toasts').appendChild(box);
+    if (kind !== 'persist') setTimeout(() => box.remove(), 9000);
+  }
+
+  /* ---------------- 技能清单 ---------------- */
+  async function loadSkills(){
+    try{
+      const r = await fetch('/api/skills');
+      const m = await r.json();
+      if (r.status === 401 || m.auth_required){ onAuthLost(m.error || '登录已失效，请重新登录'); return; }
+      state.skills = m.skills || [];
+      if (m.avatar_url) setAvatar(m.avatar_url);
+      renderPills(m);
+      renderEntries();
+      renderSkillsView();
+      renderRuns(m.runs || []);
+      const pkgId = new URLSearchParams(location.search).get('pkg');
+      if (pkgId && state.skills.some(s => s.id === pkgId)) openPkg(pkgId);
+      if (!m.all_available){
+        const bad = state.skills.filter(s => !s.available)
+          .map(s => s.entry + '：' + (s.errors || []).join('；')).join(' | ');
+        toast('技能清单校验未通过', bad || '请检查本机 ~/.workbuddy/skills 配置', 'persist');
+      }
+    }catch(e){
+      toast('无法连接本机工作台后端', String(e), 'persist');
+    }
+  }
+  function renderPills(m){
+    const el = $('#skillPills');
+    if (!el) return;
+    const checkedAt = String(m.checked_at || '');
+    const time = checkedAt.slice(11, 16) || '—';       // 清单校验只显示时间（位于星星图案下方）
+    el.innerHTML = '<span class="pill" title="技能清单校验时间：' + esc(checkedAt.slice(0,16).replace('T',' ')) + '"><i></i>清单校验 ' + esc(time) + '</span>';
+  }
+
+  /* ---------------- 顶栏月历（当月日历 · 含法定节假日 · 今日加粗 · 可查看其他年月） ---------------- */
+  const pad2 = n => String(n).padStart(2, '0');
+  const ymd = (y, m, d) => y + '-' + pad2(m) + '-' + pad2(d);
+  // 国务院办公厅公布的 2025–2027 年部分节假日安排：[标签, 全称, 放假起, 放假止]
+  const HOLIDAY_PLAN = [
+    ['元旦', '元旦', '2025-01-01', '2025-01-01'],
+    ['春节', '春节', '2025-01-28', '2025-02-04'],
+    ['清明', '清明节', '2025-04-04', '2025-04-06'],
+    ['劳动', '劳动节', '2025-05-01', '2025-05-05'],
+    ['端午', '端午节', '2025-05-31', '2025-06-02'],
+    ['国庆', '国庆节·中秋节', '2025-10-01', '2025-10-08'],
+    ['元旦', '元旦', '2026-01-01', '2026-01-03'],
+    ['春节', '春节', '2026-02-15', '2026-02-23'],
+    ['清明', '清明节', '2026-04-04', '2026-04-06'],
+    ['劳动', '劳动节', '2026-05-01', '2026-05-05'],
+    ['端午', '端午节', '2026-06-19', '2026-06-21'],
+    ['中秋', '中秋节', '2026-09-25', '2026-09-27'],
+    ['国庆', '国庆节', '2026-10-01', '2026-10-07'],
+    ['元旦', '元旦', '2027-01-01', '2027-01-03'],
+    ['春节', '春节', '2027-02-05', '2027-02-13'],
+    ['清明', '清明节', '2027-04-03', '2027-04-05'],
+    ['劳动', '劳动节', '2027-05-01', '2027-05-05'],
+    ['端午', '端午节', '2027-06-09', '2027-06-09'],
+    ['中秋', '中秋节', '2027-09-15', '2027-09-15'],
+    ['国庆', '国庆节', '2027-10-01', '2027-10-07']
+  ];
+  // 调休上班日：[日期, 对应节日]
+  const WORKDAY_PLAN = [
+    ['2025-01-26', '春节'], ['2025-02-08', '春节'], ['2025-04-27', '劳动节'],
+    ['2025-09-28', '国庆节'], ['2025-10-11', '国庆节'],
+    ['2026-01-04', '元旦'], ['2026-02-14', '春节'], ['2026-02-28', '春节'],
+    ['2026-05-09', '劳动节'], ['2026-09-20', '国庆节'], ['2026-10-10', '国庆节'],
+    ['2027-01-31', '春节'], ['2027-02-14', '春节'], ['2027-05-08', '劳动节'],
+    ['2027-09-26', '国庆节'], ['2027-10-09', '国庆节']
+  ];
+  const HOLIDAY_MAP = {}, WORKDAY_MAP = {};
+  for (const [tag, name, start, end] of HOLIDAY_PLAN){
+    let [y, m, d] = start.split('-').map(Number);
+    for (let guard = 0; guard < 40; guard++){
+      const key = ymd(y, m, d);
+      HOLIDAY_MAP[key] = { tag, name };
+      if (key >= end) break;
+      const nxt = new Date(y, m - 1, d + 1);
+      y = nxt.getFullYear(); m = nxt.getMonth() + 1; d = nxt.getDate();
+    }
+  }
+  for (const [key, name] of WORKDAY_PLAN) WORKDAY_MAP[key] = name;
+
+  const NOW = new Date();
+  const TODAY_KEY = ymd(NOW.getFullYear(), NOW.getMonth() + 1, NOW.getDate());
+  const calState = { y: NOW.getFullYear(), m: NOW.getMonth() + 1, picker: false, sel: TODAY_KEY };
+  const WEEK_CN = '日一二三四五六';
+
+  function calRangeLabel(start, end, baseY){
+    const [sy, sm, sd] = start.split('-').map(Number);
+    const [ey, em, ed] = end.split('-').map(Number);
+    const s = (sy !== baseY ? sy + '年' : '') + sm + '月' + sd + '日';
+    if (start === end) return s;
+    let e;
+    if (ey !== sy) e = ey + '年' + em + '月' + ed + '日';
+    else if (em !== sm) e = em + '月' + ed + '日';
+    else e = ed + '日';
+    return s + '–' + e;
+  }
+  // 底部图例：写明本月各节假日分别是哪几天（元旦/春节/清明/劳动/端午/中秋/国庆）+ 调休上班日；当月无节假日则提示下一个节假日
+  function calMonthLegend(y, m){
+    const ym = y + '-' + pad2(m);
+    const hol = [];
+    for (const [tag, name, start, end] of HOLIDAY_PLAN){
+      if (start.slice(0, 7) <= ym && end.slice(0, 7) >= ym){
+        hol.push('<b>' + esc(name) + '</b> ' + calRangeLabel(start, end, y));
+      }
+    }
+    const works = WORKDAY_PLAN.filter(([k]) => k.slice(0, 7) === ym)
+      .map(([k]) => { const wm = Number(k.slice(5, 7)), wd = Number(k.slice(8)); return (wm !== m ? wm + '月' : '') + wd + '日'; });
+    let main;
+    if (hol.length) main = hol.join(' · ');
+    else {
+      const next = HOLIDAY_PLAN.find(([tag, name, start]) => start.slice(0, 7) > ym);
+      main = '本月无法定节假日' + (next ? ' · 下个：<b>' + esc(next[1]) + '</b> ' + calRangeLabel(next[2], next[3], y) : '');
+    }
+    return main + (works.length ? '<br>调休上班：' + works.join('、') : '');
+  }
+  function renderCalendar(){
+    const card = $('#calCard'); if (!card) return;
+    const nowY = NOW.getFullYear(), nowM = NOW.getMonth() + 1;
+    const isPicker = calState.picker;
+    const onNowMonth = !isPicker && calState.y === nowY && calState.m === nowM;
+    let html = '<div class="cal-head">' +
+      '<button type="button" class="cal-nav" data-cal-step="-1" title="' + (isPicker ? '上一年' : '上个月') + '" aria-label="' + (isPicker ? '上一年' : '上个月') + '">‹</button>' +
+      '<button type="button" class="cal-title" data-cal-picker="1" title="' + (isPicker ? '返回月历' : '点击选择年月') + '" aria-expanded="' + (isPicker ? 'true' : 'false') + '">' +
+        calState.y + '年' + (isPicker ? '' : calState.m + '月') + '<span class="cal-caret">' + (isPicker ? '▴' : '▾') + '</span></button>' +
+      '<button type="button" class="cal-nav" data-cal-step="1" title="' + (isPicker ? '下一年' : '下个月') + '" aria-label="' + (isPicker ? '下一年' : '下个月') + '">›</button>' +
+      '<button type="button" class="cal-today' + (onNowMonth ? ' off' : '') + '" data-cal-today="1" title="回到今天">今天</button>' +
+    '</div>';
+
+    if (isPicker){
+      let months = '';
+      for (let m = 1; m <= 12; m++){
+        const cls = 'cal-month' + (calState.y === nowY && m === nowM ? ' cur' : '') + (m === calState.m ? ' pick' : '');
+        months += '<button type="button" class="' + cls + '" data-cal-month="' + m + '">' + m + '月</button>';
+      }
+      html += '<div class="cal-pick"><div class="cal-py"><span>' + calState.y + ' 年 · 选择月份</span></div><div class="cal-months">' + months + '</div></div>';
+    } else {
+      const y = calState.y, m = calState.m;
+      html += '<div class="cal-wk">' + ['一','二','三','四','五','六','日'].map((w, i) =>
+        '<span' + (i >= 5 ? ' class="we"' : '') + '>' + w + '</span>').join('') + '</div><div class="cal-grid">';
+      const firstDow = (new Date(y, m - 1, 1).getDay() + 6) % 7;   // 周一为一周起点
+      const daysInMonth = new Date(y, m, 0).getDate();
+      for (let i = 0; i < firstDow; i++) html += '<span class="cal-blank"></span>';
+      for (let d = 1; d <= daysInMonth; d++){
+        const key = ymd(y, m, d);
+        const dow = new Date(y, m - 1, d).getDay();
+        const hol = HOLIDAY_MAP[key], work = WORKDAY_MAP[key];
+        const isWk = dow === 0 || dow === 6;
+        let cls = 'cal-day';
+        if (isWk) cls += ' wk';
+        if (hol) cls += ' hol';
+        if (work) cls += ' work';
+        if (key === TODAY_KEY) cls += ' today';
+        else if (key === calState.sel) cls += ' sel';
+        const tag = work && !hol ? '班' : '';   // 放假日只标红；调休上班日保留小「班」标记
+        const tip = key + ' 周' + WEEK_CN[dow] + ' · ' + (hol ? hol.name + ' 放假' : work ? '调休上班（' + work + '）' : isWk ? '周末' : '工作日');
+        html += '<button type="button" class="' + cls + '" data-cal-day="' + key + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+          '<span class="dnum">' + d + '</span>' + (tag ? '<span class="dtag">' + esc(tag) + '</span>' : '') + '</button>';
+      }
+      const totalCells = Math.ceil((firstDow + daysInMonth) / 7) * 7;
+      for (let i = firstDow + daysInMonth; i < totalCells; i++) html += '<span class="cal-blank"></span>';
+      html += '</div><div class="cal-detail" id="calDetail">' + calMonthLegend(y, m) + '</div>';
+    }
+    card.innerHTML = html;
+  }
+  function initCalendar(){
+    const card = $('#calCard'); if (!card) return;
+    card.addEventListener('click', e => {
+      const day = e.target.closest('[data-cal-day]');
+      if (day){ calState.sel = day.dataset.calDay; renderCalendar(); return; }
+      const step = e.target.closest('[data-cal-step]');
+      if (step){
+        const dir = Number(step.dataset.calStep);
+        if (calState.picker){
+          calState.y += dir;
+        } else {
+          let m = calState.m + dir, y = calState.y;
+          if (m < 1){ m = 12; y -= 1; } else if (m > 12){ m = 1; y += 1; }
+          calState.y = y; calState.m = m; calState.sel = '';
+        }
+        renderCalendar(); return;
+      }
+      if (e.target.closest('[data-cal-today]')){
+        calState.y = NOW.getFullYear(); calState.m = NOW.getMonth() + 1;
+        calState.sel = TODAY_KEY; calState.picker = false;
+        renderCalendar(); return;
+      }
+      if (e.target.closest('[data-cal-picker]')){
+        calState.picker = !calState.picker; renderCalendar(); return;
+      }
+      const mon = e.target.closest('[data-cal-month]');
+      if (mon){
+        calState.m = Number(mon.dataset.calMonth); calState.sel = '';
+        calState.picker = false; renderCalendar();
+      }
+    });
+    renderCalendar();
+  }
+
+  const ENTRY_DESC = {
+    accrual: '四表工作簿 → 未开票收入 / 未开票成本汇总 + 金蝶凭证导入模板',
+    kiki: '银行流水 → 金蝶 K3 Cloud 凭证引入模板（分录 / 借贷平衡校验）',
+    journal: '银行流水 → 金蝶日记账导入模板（按账户归属公司 / 账户拆分）',
+    hk: '香港佳友银行流水 → 深圳佳友 / 佳希亚 / 北极燕鸥三家主体金蝶凭证导入工作簿',
+    vn: '越南付款文件夹（PDF）→ 正式增值税发票 10 字段提取 + 核对支付 VND 金额汇总'
+  };
+  const ENTRY_HINT = {
+    accrual: '需 .xlsx 工作簿（4 张源表）',
+    kiki: '支持 .xlsx / .xlsm / .csv',
+    journal: '支持 .xlsx / .xlsm / .csv',
+    hk: '需 .xlsx / .xlsm 香港佳友日记账',
+    vn: '选择付款根目录（内含付款流水文件夹）'
+  };
+
+  /* ---------------- 功能入口卡片 ---------------- */
+  function renderEntries(){
+    const el = $('#entries');
+    el.innerHTML = state.skills.map(s => {
+      const disabled = !s.available || state.busy;
+      const isDir = s.input_mode === 'folder';
+      const inputs = isDir
+        ? '<input type="file" webkitdirectory directory multiple hidden data-input="' + s.id + '">' +
+          '<input type="file" accept=".zip,application/zip" hidden data-input-zip="' + s.id + '">'
+        : '<input type="file" accept="' + s.formats.join(',') + '" hidden data-input="' + s.id + '">';
+      return '<div class="entry' + (state.activeId === s.id ? ' active' : '') + (s.available ? '' : ' disabled') + '" data-id="' + s.id + '">' +
+        '<div class="entry-head"><div><h3>' + esc(s.entry) + '</h3></div></div>' +
+        '<div class="chips">' + s.formats.map(f => '<span class="chip">' + f + '</span>').join('') + '</div>' +
+        '<div class="drop-hint">' + (isDir ? '拖拽付款文件夹 / .zip 到此处，或点下方按钮选择付款根目录' : '拖拽文件到此处，或点下方按钮选择文件') + '</div>' +
+        '<div class="err-inline">' + esc((s.errors || []).join('；')) + '</div>' +
+        '<div class="foot"><button class="btn primary" data-upload="' + s.id + '"' + (disabled ? ' disabled' : '') + '>上传并运算</button>' +
+          (isDir ? '<button class="btn sm" data-upload-zip="' + s.id + '"' + (disabled ? ' disabled' : '') + ' title="也可以把付款根目录压缩成 .zip 后上传">选 .zip</button>' : '') +
+          '<span class="hint">' + (ENTRY_HINT[s.id] || '') + '</span></div>' +
+        inputs +
+      '</div>';
+    }).join('');
+
+    el.querySelectorAll('.entry').forEach(card => {
+      const id = card.dataset.id;
+      const skill = state.skills.find(x => x.id === id);
+      const isDir = !!(skill && skill.input_mode === 'folder');
+      const input = card.querySelector('input[data-input]');
+      const zipInput = card.querySelector('input[data-input-zip]');
+      card.addEventListener('click', e => {
+        if (e.target.closest('button')) return;
+        if (card.classList.contains('disabled')){
+          toast('该功能不可用', '对应 Skill 未通过技能清单校验，请先检查本机技能。', 'warn'); return;
+        }
+        state.activeId = id; renderEntries();
+      });
+      card.querySelector('button[data-upload]').addEventListener('click', e => {
+        e.stopPropagation();
+        state.activeId = id; input.value = ''; input.click();
+      });
+      const zipBtn = card.querySelector('button[data-upload-zip]');
+      if (zipBtn && zipInput){
+        zipBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          state.activeId = id; zipInput.value = ''; zipInput.click();
+        });
+        zipInput.addEventListener('change', () => { if (zipInput.files[0]) upload(id, zipInput.files[0]); });
+      }
+      input.addEventListener('change', () => {
+        const fl = input.files;
+        if (!fl || !fl.length) return;
+        if (isDir){
+          uploadFolder(id, Array.from(fl).map(f => ({file: f, rel: f.webkitRelativePath || f.name})));
+          input.value = '';
+        } else if (fl[0]){
+          upload(id, fl[0]);
+        }
+      });
+      card.addEventListener('dragover', e => { e.preventDefault(); if (!card.classList.contains('disabled')) card.classList.add('dragover'); });
+      card.addEventListener('dragleave', () => card.classList.remove('dragover'));
+      card.addEventListener('drop', e => {
+        e.preventDefault(); card.classList.remove('dragover');
+        if (card.classList.contains('disabled')) return;
+        state.activeId = id;
+        if (isDir){
+          const items = e.dataTransfer.items ? Array.from(e.dataTransfer.items) : [];
+          const entries = items.map(it => it.webkitGetAsEntry ? it.webkitGetAsEntry() : null).filter(Boolean);
+          if (entries.some(en => en.isDirectory)){
+            gatherDropEntries(entries).then(list => uploadFolder(id, list));
+          } else {
+            const zf = e.dataTransfer.files[0];
+            if (zf && /\.zip$/i.test(zf.name)) upload(id, zf);
+            else toast('需要付款文件夹或 .zip', '请拖入包含付款流水文件夹的付款根目录，或一个 .zip 压缩包。', 'warn');
+          }
+        } else {
+          const f = e.dataTransfer.files[0]; if (f) upload(id, f);
+        }
+      });
+    });
+  }
+
+  /* ---------------- 上传 + 调 skill ---------------- */
+  function fileToB64(file){
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result).split(',')[1] || '');
+      fr.onerror = () => reject(fr.error);
+      fr.readAsDataURL(file);
+    });
+  }
+
+  async function upload(skillId, file){
+    if (state.busy) { toast('正在运算中', '请等待当前任务完成。', 'warn'); return; }
+    const skill = state.skills.find(s => s.id === skillId);
+    state.busy = true; renderEntries();
+    $('#running').classList.add('show');
+    $('#runningTitle').textContent = '正在执行「' + (skill ? skill.entry : skillId) + '」';
+    $('#runningSub').textContent = file.name + ' · ' + (file.size / 1024).toFixed(1) + ' KB';
+    $('#result').classList.remove('show');
+    try{
+      const b64 = await fileToB64(file);
+      const resp = await fetch('/api/run', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({skill_id: skillId, filename: file.name, content_b64: b64})
+      });
+      const data = await resp.json();
+      state.busy = false; state.activeId = skillId;
+      $('#running').classList.remove('show');
+      renderEntries();
+      if (resp.status === 401 || data.auth_required){ onAuthLost(data.error || '登录已失效，请重新登录'); return; }
+      if (!data.ok){
+        toast(data.error_title || 'Skill 执行异常', data.error || '未知错误');
+        renderError(data, file.name);
+      } else {
+        state.result = data; state.activeOutput = 0; state.activeSheet = 0; state.selectedOutputs = new Set([0]);
+        renderResult(data);
+        refreshRuns();
+      }
+    }catch(e){
+      state.busy = false; $('#running').classList.remove('show'); renderEntries();
+      toast('请求失败', String(e));
+      renderError({error_title: '请求失败', error: String(e)}, file.name);
+    }
+  }
+
+  /* ---------------- 文件夹上传（目录型技能：越南发票提取） ---------------- */
+  async function readEntryTree(entry, prefix, out){
+    if (entry.isFile){
+      await new Promise(resolve => entry.file(
+        f => { out.push({file: f, rel: prefix + entry.name}); resolve(); },
+        () => resolve()
+      ));
+    } else if (entry.isDirectory){
+      const reader = entry.createReader();
+      const readBatch = () => new Promise(resolve => reader.readEntries(b => resolve(Array.from(b)), () => resolve([])));
+      let batch;
+      while ((batch = await readBatch()).length){
+        for (const k of batch) await readEntryTree(k, prefix + entry.name + '/', out);
+      }
+    }
+  }
+  async function gatherDropEntries(entries){
+    const out = [];
+    for (const en of entries) await readEntryTree(en, '', out);
+    return out;
+  }
+
+  async function uploadFolder(skillId, entries){
+    if (state.busy) { toast('正在运算中', '请等待当前任务完成。', 'warn'); return; }
+    const skill = state.skills.find(s => s.id === skillId);
+    const rootName = ((entries[0] && entries[0].rel) || '').split('/')[0] || '付款根目录';
+    const pdfs = [];
+    for (const ent of entries){
+      const rel = String(ent.rel || '').replace(/\\/g, '/');
+      const parts = rel.split('/').filter(Boolean);
+      if (parts.length < 2) continue;                       // 保留「付款根目录/付款流水文件夹/xxx.pdf」结构，由后端定位付款根目录
+      const base = parts[parts.length - 1];
+      if (base.startsWith('.') || base.startsWith('~$') || parts.includes('__MACOSX')) continue;
+      if (!/\.pdf$/i.test(base)) continue;
+      pdfs.push({file: ent.file, path: parts.join('/')});
+    }
+    if (!pdfs.length){
+      toast('没有找到 PDF', '所选目录里没有 .pdf 文件。请选择包含付款流水文件夹（每个里面有 PDF）的付款根目录。', 'warn'); return;
+    }
+    const totalBytes = pdfs.reduce((n, p) => n + (p.file.size || 0), 0);
+    const mb = (totalBytes / 1024 / 1024).toFixed(1);
+    state.busy = true; renderEntries();
+    $('#running').classList.add('show');
+    $('#runningTitle').textContent = '正在执行「' + (skill ? skill.entry : skillId) + '」';
+    $('#runningSub').textContent = rootName + ' · 读取 ' + pdfs.length + ' 个 PDF（' + mb + ' MB）…';
+    $('#result').classList.remove('show');
+    try{
+      const files = [];
+      for (let i = 0; i < pdfs.length; i++){
+        const b64 = await fileToB64(pdfs[i].file);
+        files.push({path: pdfs[i].path, content_b64: b64});
+        if (i % 5 === 4 || i === pdfs.length - 1){
+          $('#runningSub').textContent = rootName + ' · 已读取 ' + (i + 1) + ' / ' + pdfs.length + ' 个 PDF（' + mb + ' MB）· 正在运算…';
+        }
+      }
+      const resp = await fetch('/api/run', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({skill_id: skillId, dir_name: rootName, files})
+      });
+      const data = await resp.json();
+      state.busy = false; state.activeId = skillId;
+      $('#running').classList.remove('show');
+      renderEntries();
+      if (resp.status === 401 || data.auth_required){ onAuthLost(data.error || '登录已失效，请重新登录'); return; }
+      if (!data.ok){
+        toast(data.error_title || 'Skill 执行异常', data.error || '未知错误');
+        renderError(data, rootName);
+      } else {
+        state.result = data; state.activeOutput = 0; state.activeSheet = 0; state.selectedOutputs = new Set([0]);
+        renderResult(data);
+        refreshRuns();
+      }
+    }catch(e){
+      state.busy = false; $('#running').classList.remove('show'); renderEntries();
+      toast('请求失败', String(e));
+      renderError({error_title: '请求失败', error: String(e)}, rootName);
+    }
+  }
+
+  /* ---------------- 错误渲染（页面内 + toast 双重提示） ---------------- */
+  function renderError(data, filename){
+    const r = $('#result');
+    r.classList.add('show');
+    r.innerHTML =
+      '<div class="res-head"><h3>' + esc(data.error_title || 'Skill 执行异常') + '</h3>' +
+        '<span class="meta">' + esc(filename || '') + (data.elapsed != null ? ' · 用时 ' + data.elapsed + 's' : '') + '</span>' +
+        '<span class="badge err" style="margin-left:auto">执行失败</span></div>' +
+      '<div class="err-box"><div class="t">' + esc(data.error_title || 'Skill 返回异常') + '</div>' +
+        '<div class="m">' + esc(data.error || '未返回错误信息') + '</div>' +
+        (data.detail ? '<details><summary>详细输出</summary><pre>' + esc(data.detail) + '</pre></details>' : '') +
+      '</div>';
+    r.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+
+  /* ---------------- 成功结果渲染 ---------------- */
+  function renderResult(d){
+    const r = $('#result');
+    const out = d.outputs[state.activeOutput] || d.outputs[0];
+    const sheets = (out && out.sheets) || [];
+    const sh = sheets[state.activeSheet] || sheets[0];
+
+    let html = '';
+    html += '<div class="res-head">' +
+      '<h3>' + esc(d.skill.entry) + '</h3>' +
+      '<span class="meta">' + (d.at ? '运行于 ' + esc(d.at) + ' · ' : '') +
+        '输入：' + esc((d.input && d.input.filename) || '') + (d.input && d.input.converted ? '（' + esc(d.input.converted) + '）' : '') +
+        ' · 用时 ' + d.elapsed + 's · 产出 ' + d.outputs.length + ' 个文件</span>' +
+      '<span class="badge ok" style="margin-left:auto">' + (d.from_history ? '历史结果' : '运算成功') + '</span></div>';
+
+    // 仪表盘
+    if (d.metrics && d.metrics.length){
+      html += '<div class="metrics">' + d.metrics.map(m =>
+        '<div class="metric ' + esc(m.tone || 'neutral') + '"><div class="label">' + esc(m.label) + '</div>' +
+        '<div class="value">' + esc(fmtMetricValue(m.value)) + '</div>' + (m.hint ? '<div class="hint">' + esc(m.hint) + '</div>' : '') + '</div>'
+      ).join('') + '</div>';
+    }
+    if (d.notes && d.notes.length){
+      html += '<ul class="notes">' + d.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>';
+    }
+
+    // 导出区
+    html += '<div class="outputs">';
+    if (d.outputs.length > 1){
+      if (!state.selectedOutputs) state.selectedOutputs = new Set([0]);
+      const validSel = new Set([...state.selectedOutputs].filter(i => i >= 0 && i < d.outputs.length));
+      if (!validSel.size) validSel.add(Math.min(state.activeOutput, d.outputs.length - 1));
+      state.selectedOutputs = validSel;
+      const allSelected = validSel.size === d.outputs.length;
+      html += '<div class="file-row"><span class="hint" style="font-size:12px;color:var(--muted)">选择工作簿（可多选）：</span>' +
+        d.outputs.map((o, i) => '<button class="btn sm' + (validSel.has(i) ? ' primary' : '') + '" data-out="' + i + '" aria-pressed="' + (validSel.has(i) ? 'true' : 'false') + '">' + (validSel.has(i) ? '✓ ' : '') + esc(o.rel) + '</button>').join('') +
+        '<button class="btn sm" data-out-all="1" style="opacity:.85">' + (allSelected ? '取消全选' : '全选') + '</button></div>';
+    } else if (out) {
+      html += '<div class="file-row"><span class="fname">' + esc(out.name) + '</span>' +
+        '<span class="hint" style="font-size:12px;color:var(--muted)">' + (out.size / 1024).toFixed(1) + ' KB</span></div>';
+    } else {
+      html += '<div class="file-row"><span class="hint" style="font-size:12px;color:var(--danger)">结果文件已被清理，无法预览或导出。</span></div>';
+    }
+    if (out){
+      const picked = d.outputs.map((o, i) => (state.selectedOutputs && state.selectedOutputs.has(i)) ? i : -1).filter(i => i >= 0);
+      const exportIdx = picked.length ? picked : [state.activeOutput];
+      const exportHref = '/api/download?run=' + encodeURIComponent(d.run_id) +
+        exportIdx.map(i => '&f=' + encodeURIComponent(d.outputs[i].file)).join('');
+      const exportLabel = (d.skill && d.skill.id === 'vn' ? '导出结果工作簿' : '导出金蝶导入模板') + (exportIdx.length > 1 ? '（' + exportIdx.length + ' 个工作簿）' : '');
+      html += '<div class="file-row"><a class="btn dark" id="exportBtn" href="' + exportHref + '">' + exportLabel + '</a>' +
+        (d.outputs.length > 1 ? '<span class="hint" style="font-size:12px;color:var(--muted)">当前预览：' + esc(out.rel) + '</span>' : '') + '</div>';
+    }
+    if (d.output_truncated) html += '<div class="hint" style="font-size:12px;color:var(--muted);margin-bottom:8px">产出文件较多，仅展示前 ' + d.outputs.length + ' 个预览。</div>';
+
+    // 明细表
+    if (sheets.length){
+      html += '<div class="tabs">' + sheets.map((s, i) =>
+        '<button class="tab' + (i === state.activeSheet ? ' active' : '') + '" data-sheet="' + i + '">' + esc(s.name) + ' <span style="opacity:.6">(' + s.total_rows + ')</span></button>'
+      ).join('') + '</div>';
+      if (sh && sh.header && sh.header.length){
+        html += '<div class="table-wrap"><table class="grid"><thead><tr>' +
+          sh.header.map((h, i) => '<th>' + (esc(h) || ('列' + (i + 1))) + '</th>').join('') + '</tr></thead><tbody>';
+        if (sh.rows.length){
+          html += sh.rows.map(row => '<tr>' + sh.header.map((_, i) => {
+            const v = row[i];
+            return '<td class="' + (typeof v === 'number' ? 'num' : '') + '">' + fmtNum(v == null ? '' : v).replace(/\n/g, '<br>') + '</td>';
+          }).join('') + '</tr>').join('');
+        } else {
+          html += '<tr><td colspan="' + sh.header.length + '" style="text-align:center;color:var(--muted);padding:22px">该工作表暂无明细数据</td></tr>';
+        }
+        html += '</tbody></table></div>';
+        html += '<div class="table-foot"><span>预览 ' + sh.rows.length + ' 行 / 共 ' + sh.total_rows + ' 行（最多预览 200 行）</span>' +
+          '<span>工作表：' + esc(sh.name) + '</span></div>';
+      }
+      if (out.preview_error) html += '<div class="hint" style="color:var(--danger);font-size:12px">' + esc(out.preview_error) + '</div>';
+    } else {
+      html += '<div class="empty">无可预览的工作表</div>';
+    }
+    html += '</div>';
+
+    if (d.stdout) html += '<details class="raw"><summary>查看 Skill 终端摘要</summary><pre>' + esc(d.stdout) + '</pre></details>';
+
+    r.innerHTML = html;
+    r.classList.add('show');
+
+    // 绑定交互
+    r.querySelectorAll('[data-out]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.out;
+      if (!state.selectedOutputs) state.selectedOutputs = new Set([state.activeOutput]);
+      if (state.selectedOutputs.has(i)){
+        // 取消选择：至少保留 1 个
+        if (state.selectedOutputs.size > 1){
+          state.selectedOutputs.delete(i);
+          if (state.activeOutput === i){
+            state.activeOutput = Math.min(...state.selectedOutputs);
+            state.activeSheet = 0;
+          }
+        }
+      } else {
+        // 勾选并切换预览到该工作簿
+        state.selectedOutputs.add(i);
+        state.activeOutput = i; state.activeSheet = 0;
+      }
+      renderResult(d);
+    });
+    const outAllBtn = r.querySelector('[data-out-all]');
+    if (outAllBtn) outAllBtn.onclick = () => {
+      const isAll = state.selectedOutputs && state.selectedOutputs.size === d.outputs.length;
+      state.selectedOutputs = new Set(isAll ? [state.activeOutput] : d.outputs.map((_, i) => i));
+      renderResult(d);
+    };
+    r.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => {
+      state.activeSheet = +b.dataset.sheet; renderResult(d);
+    });
+    r.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+
+  /* ---------------- 最近运行（可回看历史结果） ---------------- */
+  function fmtRunMetrics(metrics){
+    if (!metrics) return '';
+    return Object.entries(metrics).filter(([k, v]) => v !== '' && v != null)
+      .slice(0, 3).map(([k, v]) => k + ' ' + v).join(' · ');
+  }
+  function renderRuns(runs){
+    const el = $('#runs');
+    if (!runs.length){ el.innerHTML = ''; return; }
+    const shown = runs.slice(0, 20);
+    el.innerHTML = '<div class="section-title"><h2>最近运行</h2><span>点击「查看结果」可回看历史运算的指标、明细预览并重新导出</span></div>' +
+      '<div class="runs-wrap"><table><colgroup><col class="c-time"><col class="c-entry"><col class="c-file"><col class="c-metrics"><col class="c-status"><col class="c-act"></colgroup>' +
+      '<thead><tr><th>时间</th><th>功能入口</th><th>输入文件</th><th>关键结果</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
+      shown.map(r => {
+        const rid = String(r.run_id || '');
+        const ok = !!r.ok;
+        const summary = ok ? fmtRunMetrics(r.metrics) : '执行失败，可点击「查看报错」';
+        const at = String(r.at || '').trim();
+        const sp = at.indexOf(' ');
+        const atHtml = sp > 0 ? esc(at.slice(0, sp)) + '<span class="run-clock">' + esc(at.slice(sp + 1)) + '</span>' : esc(at);
+        return '<tr' + (ok ? '' : ' class="fail"') + '>' +
+          '<td>' + atHtml + (r.elapsed != null ? '<div class="sub">用时 ' + esc(r.elapsed) + 's</div>' : '') + '</td>' +
+          '<td>' + esc(r.entry || '') + '</td>' +
+          '<td class="run-file" title="' + esc(r.filename || '') + '">' + esc(r.filename || '') + '</td>' +
+          '<td class="run-metrics" title="' + esc(summary) + '"><div class="run-metrics-clamp">' + (summary ? esc(summary) : '—') + '</div></td>' +
+          '<td class="nowrap">' + (ok ? '<span class="dot ok"></span>成功' : '<span class="dot bad"></span>失败') + '</td>' +
+          '<td class="nowrap">' + (rid ? '<button type="button" class="btn sm" data-open-run="' + esc(rid) + '">' + (ok ? '查看结果' : '查看报错') + '</button>' : '—') + '</td>' +
+        '</tr>';
+      }).join('') + '</tbody></table></div>';
+    el.querySelectorAll('[data-open-run]').forEach(b => b.onclick = () => openHistory(b.dataset.openRun, b));
+  }
+  async function openHistory(runId, btn){
+    const label = btn ? btn.textContent : '';
+    if (btn){ btn.disabled = true; btn.textContent = '加载中…'; }
+    try{
+      const resp = await fetch('/api/run-detail?run=' + encodeURIComponent(runId));
+      const data = await resp.json();
+      if (resp.status === 401 || data.auth_required){ onAuthLost(data.error || '登录已失效，请重新登录'); return; }
+      if (resp.status !== 200){
+        toast(data.error_title || '无法回看历史结果', data.error || ('HTTP ' + resp.status));
+        return;
+      }
+      if (data.ok){
+        state.result = data; state.activeOutput = 0; state.activeSheet = 0; state.selectedOutputs = new Set([0]);
+        renderResult(data);
+        const r = $('#result'); if (r) r.scrollIntoView({behavior: 'smooth', block: 'start'});
+        document.querySelectorAll('#runs tbody tr').forEach(tr => tr.classList.remove('sel'));
+        if (btn && btn.closest('tr')) btn.closest('tr').classList.add('sel');
+      } else {
+        toast(data.error_title || '该次运行失败', data.error || '');
+        renderError(data, (data.input && data.input.filename) || '');
+        const r = $('#result'); if (r) r.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+    }catch(e){
+      toast('加载历史结果失败', String(e));
+    }finally{
+      if (btn){ btn.disabled = false; btn.textContent = label || '查看结果'; }
+    }
+  }
+  async function refreshRuns(){
+    try{
+      const r = await fetch('/api/skills'); const m = await r.json();
+      renderRuns(m.runs || []);
+    }catch(e){}
+  }
+
+  /* ---------------- 技能汇总视图 ---------------- */
+  function renderSkillsView(){
+    const el = $('#skillsGrid');
+    if (!el) return;
+    el.innerHTML = state.skills.map(s =>
+      '<div class="skill-card">' +
+        '<div class="entry-head"><div><h3>' + esc(s.entry) + '</h3></div>' +
+          '<span class="badge ' + (s.available ? 'ok' : 'err') + '" style="margin-left:auto">' + (s.available ? '就绪' : '缺失') + '</span></div>' +
+        '<button type="button" class="skill-skill" data-pkg="' + s.id + '" title="点击预览技能包文件，可下载保存压缩包">' +
+          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">' +
+            '<path d="M8 1.6l5.4 2.9v7L8 14.4 2.6 11.5v-7L8 1.6z"/><path d="M2.7 4.5L8 7.4l5.3-2.9M8 7.4v7"/></svg>' +
+          '<span>skill: ' + esc(s.skill) + '</span><span class="pkg-arrow">›</span></button>' +
+        '<p class="sub">' + esc(ENTRY_DESC[s.id] || '') + '</p>' +
+        '<div class="chips">' + s.formats.map(f => '<span class="chip">' + f + '</span>').join('') + '</div>' +
+        '<div class="foot"><button class="btn sm primary" data-goto="' + s.id + '">前往演算中心 →</button>' +
+          '<span class="hint" style="font-size:11.5px;color:var(--muted)">' + esc(ENTRY_HINT[s.id] || '') + '</span></div>' +
+      '</div>'
+    ).join('') || '<div class="empty">暂无技能</div>';
+    el.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => goEntry(b.dataset.goto));
+    el.querySelectorAll('[data-pkg]').forEach(b => b.onclick = () => openPkg(b.dataset.pkg));
+  }
+
+  /* ---------------- 技能包预览 / 下载 ---------------- */
+  function fmtBytes(n){
+    if (n == null) return '';
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1024 / 1024).toFixed(2) + ' MB';
+  }
+  function previewPkgFile(file){
+    const box = $('#pkgPreview');
+    if (!box) return;
+    document.querySelectorAll('#pkgFiles .pkg-file').forEach(b => b.classList.toggle('active', b.dataset.path === file.path));
+    const head = '<div class="pkg-prev-head"><span>' + esc(file.path) + '</span><span class="tag">' +
+      fmtBytes(file.size) + (file.text ? ' · 文本' : ' · 二进制') + '</span></div>';
+    if (file.text && typeof file.content === 'string'){
+      box.innerHTML = head + '<pre>' + esc(file.content) + '</pre>';
+      box.querySelector('pre').scrollTop = 0;
+    } else if (file.text && file.read_error){
+      box.innerHTML = head + '<div class="pkg-empty">读取失败：' + esc(file.read_error) + '</div>';
+    } else if (file.text){
+      box.innerHTML = head + '<div class="pkg-empty">该文本文件较大（' + fmtBytes(file.size) + '），不在页面内联预览，下载压缩包后查看。</div>';
+    } else {
+      box.innerHTML = head + '<div class="pkg-empty">二进制文件（' + esc(file.ext) + '，' + fmtBytes(file.size) + '），不提供文本预览；包含在下载的压缩包内。</div>';
+    }
+  }
+  async function openPkg(skillId){
+    const modal = $('#pkgModal');
+    const title = $('#pkgTitle'), sub = $('#pkgSub'), meta = $('#pkgMeta'), filesEl = $('#pkgFiles');
+    const prev = $('#pkgPreview'), note = $('#pkgNote'), dl = $('#pkgDownload');
+    const s = state.skills.find(x => x.id === skillId);
+    title.textContent = (s ? s.entry : skillId) + ' · 技能包';
+    sub.textContent = 'skill: ' + (s ? s.skill : skillId);
+    meta.innerHTML = '<span>正在读取文件清单…</span>';
+    filesEl.innerHTML = '';
+    prev.innerHTML = '<div class="pkg-empty">正在加载…</div>';
+    note.textContent = '';
+    dl.setAttribute('href', '/api/skill-package?skill_id=' + encodeURIComponent(skillId));
+    dl.setAttribute('download', ((s ? s.skill : skillId)) + '.zip');
+    modal.hidden = false;
+    try{
+      const r = await fetch('/api/skill-files?skill_id=' + encodeURIComponent(skillId));
+      const d = await r.json();
+      if (r.status === 401 || d.auth_required){ closePkg(); onAuthLost(d.error || '登录已失效，请重新登录'); return; }
+      if (!d.ok){ throw new Error(d.error || '读取技能包失败'); }
+      title.textContent = d.entry + ' · 技能包';
+      sub.textContent = 'skill: ' + d.skill;
+      meta.innerHTML = '<span>压缩包 <b>' + esc(d.package_name) + '</b></span><span>' + d.file_count + ' 个文件</span><span>' +
+        fmtBytes(d.package_size) + '</span>' + (d.available ? '' : '<span style="color:var(--danger)">清单校验未通过</span>');
+      const groups = {};
+      d.files.forEach(f => {
+        const top = f.path.includes('/') ? f.path.split('/')[0] : '根目录';
+        (groups[top] = groups[top] || []).push(f);
+      });
+      let html = '';
+      Object.keys(groups).forEach(g => {
+        html += '<div class="pkg-group">' + esc(g === '根目录' ? '根目录' : g + '/') + '</div>';
+        groups[g].forEach(f => {
+          html += '<button type="button" class="pkg-file' + (f.text ? '' : ' bin') + '" data-path="' + esc(f.path) + '">' +
+            '<span class="fname" title="' + esc(f.path) + '">' + esc(f.path.split('/').pop()) + '</span>' +
+            '<span class="fsize">' + fmtBytes(f.size) + '</span></button>';
+        });
+      });
+      filesEl.innerHTML = html;
+      filesEl.querySelectorAll('.pkg-file').forEach(b => b.onclick = () => {
+        const f = d.files.find(x => x.path === b.dataset.path);
+        if (f) previewPkgFile(f);
+      });
+      dl.setAttribute('href', '/api/skill-package?skill_id=' + encodeURIComponent(skillId));
+      dl.setAttribute('download', d.package_name);
+      note.textContent = '包含 SKILL.md 说明、scripts 脚本、references 规则与 assets 素材（已排除 __pycache__）';
+      const first = d.files.find(f => f.path.toLowerCase() === 'skill.md') || d.files.find(f => f.text && typeof f.content === 'string') || d.files[0];
+      if (first) previewPkgFile(first);
+      else prev.innerHTML = '<div class="pkg-empty">该技能目录为空。</div>';
+    }catch(e){
+      meta.innerHTML = '';
+      filesEl.innerHTML = '';
+      prev.innerHTML = '<div class="pkg-empty">读取技能包失败：' + esc(String(e && e.message || e)) + '</div>';
+      note.textContent = '仍可尝试直接下载压缩包';
+      toast('技能包读取失败', String(e && e.message || e));
+    }
+  }
+  function closePkg(){ const m = $('#pkgModal'); if (m) m.hidden = true; }
+  function switchView(view, silent){
+    const v = view === 'skills' ? 'skills' : 'home';
+    $('#viewSkills').hidden = v !== 'skills';
+    $('#viewHome').hidden = v !== 'home';
+    document.querySelectorAll('.view-tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
+    if (!silent){
+      try{ history.replaceState(null, '', v === 'skills' ? '#skills' : location.pathname + location.search); }catch(e){}
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+  }
+  function goEntry(id){
+    switchView('home');
+    state.activeId = id;
+    renderEntries();
+    requestAnimationFrame(() => {
+      const card = document.querySelector('.entry[data-id="' + id + '"]');
+      if (!card) return;
+      card.scrollIntoView({behavior: 'smooth', block: 'center'});
+      card.classList.remove('pulse');
+      void card.offsetWidth;
+      card.classList.add('pulse');
+      setTimeout(() => card.classList.remove('pulse'), 1300);
+    });
+  }
+
+  /* ---------------- 头像更换 ---------------- */
+  function setAvatar(url){
+    const img = $('#avatarImg');
+    if (img) img.src = url;
+    const loginImg = $('#loginAvatar');
+    if (loginImg) loginImg.src = url;
+    const icon = document.querySelector('link[rel="icon"]');
+    if (icon) icon.href = url;
+  }
+  async function changeAvatar(file){
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024){ toast('头像过大', '请选择 5MB 以内的图片。', 'warn'); return; }
+    try{
+      const b64 = await fileToB64(file);
+      const resp = await fetch('/api/avatar', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({filename: file.name, content_b64: b64})
+      });
+      const d = await resp.json();
+      if (resp.status === 401 || d.auth_required){ onAuthLost(d.error || '登录已失效，请重新登录'); return; }
+      if (!d.ok){ toast('头像更换失败', d.error || '未知错误'); return; }
+      setAvatar(d.avatar_url);
+      toast('头像已更换', '已保存到本机，刷新后仍会保留。', 'ok');
+    }catch(e){
+      toast('头像更换失败', String(e));
+    }
+  }
+
+  /* ---------------- 头像：双击放大预览 / 右键更换 ---------------- */
+  function openAvatarZoom(){
+    const mask = $('#avatarZoom'), img = $('#avatarZoomImg'), cur = $('#avatarImg');
+    if (!mask || !img) return;
+    if (cur && cur.getAttribute('src')) img.src = cur.getAttribute('src');
+    mask.hidden = false;
+  }
+  function closeAvatarZoom(){
+    const mask = $('#avatarZoom');
+    if (mask) mask.hidden = true;
+  }
+
+  /* ---------------- 密码小眼睛：点击切换明文/密文（纯前端展示，不改提交值） ---------------- */
+  function setPwdVisible(input, visible){
+    if (!input) return;
+    input.type = visible ? 'text' : 'password';
+    const btn = document.querySelector('.pwd-eye[data-target="' + input.id + '"]');
+    if (btn){
+      btn.classList.toggle('shown', !!visible);
+      const label = visible ? '隐藏密码' : '显示密码';
+      btn.title = label; btn.setAttribute('aria-label', label);
+    }
+  }
+  document.querySelectorAll('.pwd-eye').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      const input = document.getElementById(btn.dataset.target || '');
+      if (input) setPwdVisible(input, input.type === 'password');
+    });
+  });
+
+  /* ---------------- 登录鉴权（打开工具箱需用户名 + 密码；支持自助注册） ---------------- */
+  let loginMode = 'login';
+  function setLoginMode(mode){
+    loginMode = mode === 'register' ? 'register' : 'login';
+    const reg = loginMode === 'register';
+    const sub = $('#loginSub'), btn = $('#loginBtn'), confirmWrap = $('#loginConfirmWrap');
+    const tip = $('#loginSwitchTip'), modeBtn = $('#loginModeBtn'), pass = $('#loginPass');
+    const confirm = $('#loginConfirm'), err = $('#loginErr');
+    if (sub) sub.textContent = reg ? '注册新账号，注册成功后自动登录' : '请输入用户名和密码后进入工作台';
+    if (confirmWrap) confirmWrap.hidden = !reg;
+    if (confirm) confirm.value = '';
+    if (pass){
+      pass.setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
+      pass.setAttribute('placeholder', reg ? '至少 4 位密码' : '请输入密码');
+    }
+    if (btn){ btn.textContent = reg ? '注 册' : '登 录'; btn.disabled = false; }
+    if (tip) tip.textContent = reg ? '已有账号？' : '还没有账号？';
+    if (modeBtn) modeBtn.textContent = reg ? '返回登录' : '注册新账号';
+    if (err) err.textContent = '';
+    setPwdVisible(pass, false);
+    setPwdVisible(confirm, false);
+  }
+  function showLogin(notice){
+    document.body.classList.add('locked');
+    const mask = $('#loginMask'); if (!mask) return;
+    mask.hidden = false;
+    setLoginMode('login');
+    const err = $('#loginErr'); if (err) err.textContent = notice || '';
+    const user = $('#loginUser');
+    if (user && !user.value){ try{ user.value = localStorage.getItem('kiki_user') || ''; }catch(e){} }
+    const focusEl = user && !user.value ? user : $('#loginPass');
+    if (focusEl) setTimeout(() => focusEl.focus(), 60);
+  }
+  function hideLogin(){
+    document.body.classList.remove('locked');
+    const mask = $('#loginMask'); if (mask) mask.hidden = true;
+    const pass = $('#loginPass'); if (pass) pass.value = '';
+    const err = $('#loginErr'); if (err) err.textContent = '';
+    setLoginMode('login');
+  }
+  function applyAccount(username){
+    const box = $('#accountBox'); if (!box) return;
+    box.hidden = !username;
+    const name = $('#accountName'); if (name) name.textContent = username || '';
+  }
+  function onAuthLost(msg){
+    applyAccount('');
+    const r = $('#result'); if (r){ r.classList.remove('show'); r.innerHTML = ''; }
+    showLogin(msg || '登录已失效，请重新登录');
+  }
+  async function doLogin(e){
+    if (e) e.preventDefault();
+    const btn = $('#loginBtn'), err = $('#loginErr');
+    const reg = loginMode === 'register';
+    const username = ($('#loginUser').value || '').trim();
+    const password = $('#loginPass').value || '';
+    const confirm = reg ? ($('#loginConfirm').value || '') : '';
+    if (!username || !password){ err.textContent = '请输入用户名和密码'; return; }
+    if (reg){
+      if (username.length < 2 || username.length > 32){ err.textContent = '用户名长度需在 2–32 个字符之间'; return; }
+      if (/\s/.test(username)){ err.textContent = '用户名不能包含空格'; return; }
+      if (password.length < 4){ err.textContent = '密码至少 4 位'; $('#loginPass').focus(); return; }
+      if (password !== confirm){ err.textContent = '两次输入的密码不一致'; $('#loginConfirm').focus(); return; }
+    }
+    const label = reg ? '注 册' : '登 录';
+    btn.disabled = true; btn.textContent = reg ? '注册中…' : '登录中…'; err.textContent = '';
+    try{
+      const r = await fetch(reg ? '/api/auth/register' : '/api/auth/login', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({username, password})});
+      const d = await r.json().catch(() => ({}));
+      btn.disabled = false; btn.textContent = label;
+      if (!d.ok){
+        err.textContent = d.error || (reg ? '注册失败' : '登录失败');
+        const target = (reg && (d.error || '').includes('已被注册')) ? $('#loginUser') : $('#loginPass');
+        if (target) target.select();
+        return;
+      }
+      try{ localStorage.setItem('kiki_user', d.username); }catch(e2){}
+      if (location.hash === '#register'){ try{ history.replaceState(null, '', location.pathname + location.search); }catch(e3){} }
+      hideLogin();
+      applyAccount(d.username);
+      loadSkills();
+      if (reg) toast('注册成功', '已自动登录：' + d.username + '。下次用该用户名和密码登录。', 'ok');
+    }catch(ex){
+      btn.disabled = false; btn.textContent = label;
+      err.textContent = '无法连接本机工作台服务：' + String(ex);
+    }
+  }
+  async function doLogout(){
+    try{ await fetch('/api/auth/logout', {method:'POST'}); }catch(e){}
+    applyAccount('');
+    const r = $('#result'); if (r){ r.classList.remove('show'); r.innerHTML = ''; }
+    const user = $('#loginUser'); if (user) user.value = '';
+    showLogin('');
+    toast('已退出登录', '下次进入需要重新输入用户名和密码。', 'ok');
+  }
+  function openAcctModal(){
+    const m = $('#acctModal'); if (!m) return;
+    $('#acctCur').value = ''; $('#acctNewUser').value = ''; $('#acctNewPass').value = '';
+    setPwdVisible($('#acctCur'), false); setPwdVisible($('#acctNewPass'), false);
+    $('#acctErr').textContent = '';
+    $('#acctCurUser').textContent = ($('#accountName').textContent || '—');
+    m.hidden = false;
+    setTimeout(() => $('#acctCur').focus(), 40);
+  }
+  function closeAcctModal(){ const m = $('#acctModal'); if (m) m.hidden = true; }
+  async function submitAcct(e){
+    if (e) e.preventDefault();
+    const cur = $('#acctCur').value || '';
+    const nu = ($('#acctNewUser').value || '').trim();
+    const np = $('#acctNewPass').value || '';
+    const err = $('#acctErr');
+    if (!cur){ err.textContent = '请输入当前密码'; return; }
+    if (!nu && !np){ err.textContent = '新用户名和新密码至少填一项'; return; }
+    err.textContent = '';
+    const btn = $('#acctSave'); btn.disabled = true;
+    try{
+      const r = await fetch('/api/auth/change', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({current_password: cur, new_username: nu, new_password: np})});
+      const d = await r.json().catch(() => ({}));
+      btn.disabled = false;
+      if (r.status === 401 || d.auth_required){ closeAcctModal(); onAuthLost(d.error || '登录已失效，请重新登录'); return; }
+      if (!d.ok){ err.textContent = d.error || '修改失败'; return; }
+      applyAccount(d.username);
+      try{ localStorage.setItem('kiki_user', d.username); }catch(e2){}
+      closeAcctModal();
+      toast('账号已更新', '当前登录用户名：' + d.username + '；下次登录用新设置。', 'ok');
+    }catch(ex){
+      btn.disabled = false;
+      err.textContent = '请求失败：' + String(ex);
+    }
+  }
+  async function boot(){
+    try{
+      const r = await fetch('/api/auth/status');
+      const d = await r.json();
+      if (d.avatar_url) setAvatar(d.avatar_url);
+      if (d.authed){
+        hideLogin();
+        applyAccount(d.username);
+        loadSkills();
+      } else {
+        showLogin('');
+        if (location.hash === '#register') setLoginMode('register');
+      }
+    }catch(e){
+      showLogin('无法连接本机工作台服务：' + String(e));
+    }
+  }
+
+  document.querySelectorAll('.view-tab').forEach(t => t.onclick = () => switchView(t.dataset.view));
+  document.querySelectorAll('#pkgClose').forEach(b => b.onclick = closePkg);
+  document.querySelectorAll('#pkgModal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closePkg(); }));
+  document.querySelectorAll('#avatarZoom').forEach(m => m.addEventListener('click', closeAvatarZoom));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape'){ closePkg(); closeAvatarZoom(); closeAcctModal(); }
+  });
+  const loginForm = $('#loginForm');
+  if (loginForm) loginForm.addEventListener('submit', doLogin);
+  const loginModeEl = $('#loginModeBtn');
+  if (loginModeEl) loginModeEl.onclick = () => {
+    const toReg = loginMode !== 'register';
+    setLoginMode(toReg ? 'register' : 'login');
+    const focusEl = toReg ? $('#loginPass') : $('#loginUser');
+    if (focusEl) focusEl.focus();
+  };
+  const acctForm = $('#acctForm');
+  if (acctForm) acctForm.addEventListener('submit', submitAcct);
+  const acctModalEl = $('#acctModal');
+  if (acctModalEl) acctModalEl.addEventListener('click', e => { if (e.target === acctModalEl) closeAcctModal(); });
+  const acctCancelBtn = $('#acctCancel');
+  if (acctCancelBtn) acctCancelBtn.onclick = closeAcctModal;
+  const acctOpenBtn = $('#acctOpen');
+  if (acctOpenBtn) acctOpenBtn.onclick = openAcctModal;
+  const logoutBtn = $('#logoutBtn');
+  if (logoutBtn) logoutBtn.onclick = doLogout;
+  switchView(location.hash === '#home' ? 'home' : 'skills', true);
+  (function initAvatar(){
+    const btn = $('#avatarBtn'), input = $('#avatarInput');
+    if (!btn || !input) return;
+    let hintAt = 0, hintTimer = 0;
+    // 单击：延迟轻提示（不打开文件框，避免误触；双击时取消提示）；双击：放大查看；右键：更换头像
+    btn.onclick = () => {
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => {
+        const now = Date.now();
+        if (now - hintAt < 1500) return;
+        hintAt = now;
+        toast('头像操作提示', '双击头像放大查看，右键头像更换图片。', 'warn');
+      }, 280);
+    };
+    btn.ondblclick = e => { clearTimeout(hintTimer); e.preventDefault(); openAvatarZoom(); };
+    btn.oncontextmenu = e => {
+      e.preventDefault();
+      closeAvatarZoom();
+      input.value = '';
+      input.click();
+    };
+    input.onchange = () => { if (input.files[0]) changeAvatar(input.files[0]); };
+  })();
+
+  initCalendar();
+  boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+
+# 运行产物与历史记录（含真实业务文件，禁止入库）
+workbench/runs/
+
+# 登录态与本机清单（自动生成，含密码哈希 / 本机路径 / 会话）
+workbench/auth.json
+workbench/sessions.json
+workbench/skill_manifest.json
+
+# 本机个人资料与 IDE 配置
+.workbuddy/
+.idea/
+.vscode/
+.DS_Store
+
+# 个人工作记录
+工作台档案.md
+工作台原始数据自动导入运算.miora

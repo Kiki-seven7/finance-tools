@@ -1,0 +1,97 @@
+{
+  "at": "2026-12-19 09:09:32",
+  "passed": 18,
+  "total": 18,
+  "results": [
+    {
+      "case": "首页可访问",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "技能清单全部就绪",
+      "pass": true,
+      "detail": "收入成本计提=OK / 流水凭证导入=OK / 金蝶日记账导入=OK"
+    },
+    {
+      "case": "kiki + xlsx 运算成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "kiki 仪表盘指标齐全",
+      "pass": true,
+      "detail": "['流水笔数', '凭证张数', '分录行数', '待确认笔数', '借方合计', '贷方合计', '借贷校验']"
+    },
+    {
+      "case": "kiki 借贷平衡",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "kiki 明细表可预览",
+      "pass": true,
+      "detail": "sheets=['凭证导入模板', '待确认事项', '账户映射']"
+    },
+    {
+      "case": "导出文件可下载且为 xlsx",
+      "pass": true,
+      "detail": "10879 bytes"
+    },
+    {
+      "case": "journal + GBK csv 运算成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "journal 指标齐全",
+      "pass": true,
+      "detail": "{'流水总行数': 5, '账户工作簿数': 1, '收入合计': '5,200.00', '支出合计': '1,357.50', '清空辅助核算行': 1}"
+    },
+    {
+      "case": "journal 产出多个/单个工作簿均可预览",
+      "pass": true,
+      "detail": "files=1"
+    },
+    {
+      "case": "CSV 已转换为 xlsx",
+      "pass": true,
+      "detail": "银行流水样例_GBK.csv -> 银行流水样例_GBK.xlsx"
+    },
+    {
+      "case": "accrual + 四表 xlsx 运算成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "accrual 三表产出",
+      "pass": true,
+      "detail": "['未开票收入', '未开票成本', '凭证导入模板']"
+    },
+    {
+      "case": "accrual 仪表盘指标齐全",
+      "pass": true,
+      "detail": "['计提期间', '未开票收入(折合RMB)', '未开票成本(折合RMB)', '凭证明细行', '借贷校验 CNY', '借贷校验 USD']"
+    },
+    {
+      "case": "缺列文件返回异常而非崩溃",
+      "pass": true,
+      "detail": "缺少必要列「日记账」；可用列：乱七八糟列A、乱七八糟列B"
+    },
+    {
+      "case": "异常带 error_title 供前端提示",
+      "pass": true,
+      "detail": "流水凭证导入 执行失败"
+    },
+    {
+      "case": "CSV 喂计提被拦截并提示",
+      "pass": true,
+      "detail": "「收入成本计提」不支持 .csv 文件；支持：.xlsx / .xlsm"
+    },
+    {
+      "case": "未知入口被拦截",
+      "pass": true,
+      "detail": "未知的功能入口: nope"
+    }
+  ]
+}
